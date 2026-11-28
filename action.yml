@@ -163,6 +163,8 @@ runs:
           echo "::add-mask::${CLONOMETER_GIST_TOKEN}"
         fi
         set -euo pipefail
+        mirror_failed="${RUNNER_TEMP}/clonometer-mirror-failed"
+        rm -f "${mirror_failed}"
         # A composite action does not enforce a required input, so a missing
         # secret arrives as an empty string. Say so here, before the script
         # would fall back to the workflow token and fail with a message about
@@ -203,7 +205,16 @@ runs:
         if [ "${CLONOMETER_ALLOW_RESTART:-false}" = "true" ]; then
           restart_args=(--allow-restart)
         fi
-        python3 "${home}/clonometer.py" "${GITHUB_REPOSITORY}" --write "${CLONOMETER_OUT}" --branch "${CLONOMETER_BRANCH}" --metrics "${CLONOMETER_METRICS}" ${gist_args[@]+"${gist_args[@]}"} ${restart_args[@]+"${restart_args[@]}"}
+        # Exit 3 means the files are written but the gist refused them: the
+        # publish step still puts them on the branch, so no day ages out of
+        # GitHub's window, and then fails the run. Any other failure stops here.
+        status=0
+        python3 "${home}/clonometer.py" "${GITHUB_REPOSITORY}" --write "${CLONOMETER_OUT}" --branch "${CLONOMETER_BRANCH}" --metrics "${CLONOMETER_METRICS}" ${gist_args[@]+"${gist_args[@]}"} ${restart_args[@]+"${restart_args[@]}"} || status=$?
+        if [ "${status}" -eq 3 ]; then
+          touch "${mirror_failed}"
+        elif [ "${status}" -ne 0 ]; then
+          exit "${status}"
+        fi
         # The numbers on the run's summary page, so nobody has to open a log.
         # Isolated mode (-I) keeps the working folder, the consumer's
         # workspace, off the module path while the tokens are in the env.
@@ -219,8 +230,7 @@ runs:
             doc = json.loads(path.read_text(encoding="utf-8"))
             print(f"| {doc['metric']} | {doc['badge']} | {doc['window']['count']} | {doc['since']} |")
         PY
-          # The script has already PATCHed the gist by now, or exited 1.
-          if [ -n "${CLONOMETER_GIST:-}" ]; then
+          if [ -n "${CLONOMETER_GIST:-}" ] && [ ! -e "${mirror_failed}" ]; then
             echo "" >> "${GITHUB_STEP_SUMMARY}"
             echo "Mirrored the numbers files to https://gist.github.com/${CLONOMETER_GIST}." >> "${GITHUB_STEP_SUMMARY}"
           fi
@@ -302,4 +312,8 @@ runs:
         if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
           echo "" >> "${GITHUB_STEP_SUMMARY}"
           echo "Published${files} to the ${CLONOMETER_BRANCH} branch as commit $(git -C "${work}" rev-parse --short HEAD)." >> "${GITHUB_STEP_SUMMARY}"
+        fi
+        if [ -e "${RUNNER_TEMP}/clonometer-mirror-failed" ]; then
+          echo "the numbers are on the ${CLONOMETER_BRANCH} branch, but the gist mirror was refused; the count step's log says why" >&2
+          exit 1
         fi

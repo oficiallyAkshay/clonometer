@@ -982,24 +982,6 @@ def test_an_empty_gist_token_input_falls_back_to_the_main_token(
     assert state.gist_patches[0][1] == f"Bearer {TOKEN}"
 
 
-def test_a_refused_gist_fails_the_count_step_naming_the_gist_scope(
-    tmp_path: Path, bare_repo: Path, fake_github
-) -> None:
-    state, _ = fake_github
-    state.gist_status = 404
-    env = _first_run(
-        tmp_path, bare_repo, fake_github, CLONOMETER_GIST=GIST_ID, CLONOMETER_GIST_TOKEN=GIST_TOKEN
-    )
-    count = _run_step("count", env, tmp_path)
-    assert count.returncode == 1
-    assert "gist scope" in count.stderr
-    # The branch files were written before the mirror was attempted, so a
-    # rerun after fixing the token has nothing to recompute.
-    assert (tmp_path / "runner-temp" / "clonometer" / "clones.json").is_file()
-    # The composite action stops here, so the branch is never touched.
-    assert _refs(bare_repo) == ""
-
-
 def test_neither_token_leaks_from_a_gist_run(tmp_path: Path, bare_repo: Path, fake_github) -> None:
     summary = tmp_path / "summary.md"
     env = _first_run(
@@ -1034,18 +1016,20 @@ def _run_action(env: dict[str, str], cwd: Path, event: str) -> dict[str, object]
 
     The one `if:` the action uses is evaluated here from the gate's own
     GITHUB_OUTPUT file, so a skipped step is a step that never ran at all.
+    A failed step ends the run there, as it ends a composite action, so
+    every step after it stays None.
     """
     output = cwd / f"gate-output-{event}-{len(list(cwd.glob('gate-output-*')))}"
     output.write_text("", encoding="utf-8")
     env = {**env, "GITHUB_OUTPUT": str(output), "CLONOMETER_EVENT": event}
-    ran: dict[str, object] = {}
+    ran: dict[str, object] = {step["name"]: None for step in _steps()}
     for step in _steps():
         if step.get("if") == DUE and "due=true" not in output.read_text("utf-8").split():
-            ran[step["name"]] = None
             continue
         result = _run_step(step["name"], env, cwd)
-        assert result.returncode == 0, result.stderr
         ran[step["name"]] = result
+        if result.returncode != 0:
+            break
     return ran
 
 
@@ -1117,8 +1101,51 @@ def test_a_manual_run_always_counts_and_never_asks_the_ledger(
     assert _said(ran["gate"]).startswith("due: a workflow_dispatch run always counts")
     assert "fetched owner/clonometer" in ran["fetch"].stdout
     assert ran["publish"] is not None
+    assert ran["publish"].returncode == 0, ran["publish"].stderr
     # The first request is the count step's traffic read; the gate asked nothing.
     assert state.gets[0] == f"/repos/{REPO}/traffic/clones"
+
+
+def test_a_refused_gist_still_publishes_the_ledger_and_fails_the_run(
+    tmp_path: Path, bare_repo: Path, fake_github
+) -> None:
+    state, _ = fake_github
+    state.gist_status = 404
+    summary = tmp_path / "summary.md"
+    env = _consumer_env(tmp_path, bare_repo, fake_github)
+    env.update(
+        {
+            "CLONOMETER_GIST": GIST_ID,
+            "CLONOMETER_GIST_TOKEN": GIST_TOKEN,
+            "GITHUB_STEP_SUMMARY": str(summary),
+        }
+    )
+    ran = _run_action(env, tmp_path, "workflow_dispatch")
+    assert len(state.gist_patches) == 1
+    assert "gist scope" in ran["count"].stderr
+    # The days this run counted reach the branch, so none ages out of the window.
+    ledger = json.loads(_show(bare_repo, "badges", "clones-ledger.json"))
+    assert ledger["days"] == {
+        "2026-09-16": {"count": 5, "uniques": 4},
+        "2026-09-17": {"count": 7, "uniques": 5},
+    }
+    # The run still ends non-zero, on an error that names the gist.
+    assert ran["publish"].returncode == 1
+    assert "gist" in ran["publish"].stderr
+    assert "Mirrored" not in summary.read_text(encoding="utf-8")
+    assert "Published" in summary.read_text(encoding="utf-8")
+
+
+def test_a_refused_traffic_read_fails_the_count_and_never_publishes(
+    tmp_path: Path, bare_repo: Path, fake_github
+) -> None:
+    state, _ = fake_github
+    env = _consumer_env(tmp_path, bare_repo, fake_github)
+    state.force_403 = True
+    ran = _run_action(env, tmp_path, "workflow_dispatch")
+    assert ran["count"].returncode == 1
+    assert ran["publish"] is None
+    assert _refs(bare_repo) == ""
 
 
 def test_the_gate_step_writes_due_or_skip_to_the_step_output(
