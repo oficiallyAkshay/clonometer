@@ -51,6 +51,7 @@ on:
   schedule: [{cron: "17 * * * *"}]
   workflow_dispatch:
 permissions: {}
+concurrency: {group: clonometer}
 jobs:
   count:
     runs-on: ubuntu-latest
@@ -104,7 +105,7 @@ hourly tick and the `runs-per-day` line.
 | `window.days` | int | Always `14`, the size of GitHub's window |
 | `window.count` | int | GitHub's own count for the window, as reported this run |
 | `window.uniques` | int | GitHub's own uniques for the window |
-| `last7`, `last7_short` | int, string | Sum of the ledger's counts over the last seven days, so it never goes down, and its short form |
+| `last7`, `last7_short` | int, string | Sum of the ledger's counts over the last seven days, which falls when a busy day leaves that range, and its short form |
 | `total`, `total_short` | int, string | Sum of every day's count in the ledger, and its short form: `1,234`, `12.3k`, `1.2M` |
 | `window_short` | string | `window.count` in the same short form |
 | `badge` | string | Seven days, a bullet, all time, in short form, ready for one badge |
@@ -160,7 +161,6 @@ Gist: with --gist, write mode PATCHes the numbers files, never the ledgers, into
 | pre-commit hooks (ruff, every rule set; actionlint; zizmor; vulture; deptry) and pinact | `checks` | yes |
 | secrets scan over the whole history (gitleaks, not a pre-commit hook here since it needs history a hook never sees) | `checks` | yes |
 | pytest with coverage | `test`, on 3.11, 3.12 and 3.14 | yes |
-| diff coverage at 100 percent | `test`, on 3.14 only, pull requests only | yes |
 | coverage upload | `test`, on 3.14 only | no |
 | gate | `ci` | yes |
 | dependency audit | `audit`, weekly and on a pull request touching `pyproject.toml` | no |

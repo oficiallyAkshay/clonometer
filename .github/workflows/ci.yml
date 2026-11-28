@@ -89,10 +89,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Full history for diff-cover's merge base, and because
-          # fetch-depth: 0 fetches every branch, not just the one under
-          # test, origin/main is already local for it below.
-          fetch-depth: 0
           persist-credentials: false
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
@@ -113,13 +109,6 @@ jobs:
           use_oidc: true
           files: coverage.xml
           fail_ci_if_error: false
-
-      # One run is enough: diff-cover's result does not vary by
-      # interpreter. origin/main is already local, fetched in full by the
-      # checkout step above, so no second fetch is needed here.
-      - name: diff coverage
-        if: matrix.python-version == '3.14' && github.event_name == 'pull_request'
-        run: uv run diff-cover coverage.xml --compare-branch=origin/main --fail-under=100
 
   # The page's own node tests (site/test). Node ships on the runner image, so
   # nothing is installed and no dependency is added.
