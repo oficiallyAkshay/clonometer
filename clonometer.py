@@ -83,6 +83,9 @@ THOUSAND = 1_000
 # A gist id is hexadecimal; GitHub's are 32 characters, but this allows some room.
 GIST_ID_MIN_LENGTH = 20
 GIST_ID_MAX_LENGTH = 40
+# The exit when the files are written but the gist refused them, so the action
+# still publishes the branch and fails the run after it.
+MIRROR_FAILED_EXIT = 3
 
 # How many runs a day the schedule gate lets through, and its sane range: a
 # consumer workflow ticks hourly, so more than 24 slots could never all run.
@@ -881,7 +884,11 @@ def main(argv: list[str] | None = None) -> int:
                 gist_files[f"{doc['metric']}.json"] = _serialize(doc)
             if args.gist:
                 gist_token = os.environ.get(GIST_TOKEN_ENV, "").strip() or token
-                publish_gist(api_root, args.gist, gist_token, gist_files)
+                try:
+                    publish_gist(api_root, args.gist, gist_token, gist_files)
+                except ClonometerError as error:
+                    print(str(error), file=sys.stderr)
+                    return MIRROR_FAILED_EXIT
                 print(
                     f"gist: {', '.join(sorted(gist_files))} mirrored to "
                     f"https://gist.github.com/{args.gist}",

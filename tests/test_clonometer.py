@@ -1390,7 +1390,7 @@ def test_a_gist_permission_failure_names_the_gist_scope_and_the_classic_token(
     )
     gist_id = "e" * 20
     out_dir = tmp_path / "out"
-    assert clonometer.main([REPO, "--write", str(out_dir), "--gist", gist_id]) == 1
+    assert clonometer.main([REPO, "--write", str(out_dir), "--gist", gist_id]) == 3
     err = capsys.readouterr().err
     assert "gist scope" in err and "classic token" in err
     assert f"HTTP {status}" in err
@@ -1407,7 +1407,7 @@ def test_a_gist_failure_leaves_the_branch_files_on_disk_and_prints_what_was_writ
     )
     gist_id = "f" * 20
     out_dir = tmp_path / "out"
-    assert clonometer.main([REPO, "--write", str(out_dir), "--gist", gist_id]) == 1
+    assert clonometer.main([REPO, "--write", str(out_dir), "--gist", gist_id]) == 3
     assert sorted(p.name for p in out_dir.iterdir()) == ["clones-ledger.json", "clones.json"]
     out = capsys.readouterr()
     assert "clones: wrote" in out.out
@@ -1424,7 +1424,7 @@ def test_a_gist_other_http_failure_is_one_line_naming_the_status(
         http_error(500),
     )
     gist_id = "1" * 20
-    assert clonometer.main([REPO, "--write", str(tmp_path / "out"), "--gist", gist_id]) == 1
+    assert clonometer.main([REPO, "--write", str(tmp_path / "out"), "--gist", gist_id]) == 3
     err = capsys.readouterr().err
     assert err.count("\n") == 1
     assert "gist scope" not in err

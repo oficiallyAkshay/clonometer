@@ -149,6 +149,7 @@ clonometer OWNER/NAME --due RUNS [--branch badges]
 | `CLONOMETER_API` | API root override for tests, https only, default `https://api.github.com` |
 | `CLONOMETER_GIST_TOKEN` | The classic token with the gist scope that `--gist` uses; the main token is used when it is unset |
 | exit `0` or `1` | Numbers printed or files written, read-only without `--write`; or one line on stderr and nothing written |
+| exit `3` | Files written, but the gist refused them; one line on stderr. The action still publishes the branch, then fails the run |
 
 Gist: with --gist, write mode PATCHes the numbers files, never the ledgers, into that gist after the files are on disk; a 401, 403 or 404 there names the gist scope of a classic token.
 
