@@ -10,10 +10,10 @@ dependencies = []
 dev = [
     "pytest==9.2.0",
     "pytest-cov==7.1.0",
-    "ruff==0.17.4",
+    "ruff==0.17.6",
     "pre-commit==4.7.0",
-    "pyyaml==6.0.3",
-    "drawsvg==2.4.2",
+    "pyyaml==6.0.4",
+    "drawsvg==2.5.1",
     "deptry==0.25.1",
 ]
 
