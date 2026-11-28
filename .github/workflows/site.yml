@@ -54,8 +54,10 @@ jobs:
       # just refreshed: Chrome (on the runner image) screenshots
       # scripts/social-card.html over the committed background. A draw that
       # fails or is not a 1200x630 PNG leaves the committed image in place,
-      # so the deploy still goes out with fresh numbers on the page.
+      # so the deploy still goes out with fresh numbers on the page, and the
+      # last step then turns the run red.
       - name: draw the social preview
+        id: preview
         continue-on-error: true
         run: |
           n="$(node -p "require('./site/metrics.json').totalCounted.clones")"
@@ -75,3 +77,8 @@ jobs:
           path: site
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: fail when the social preview was not drawn
+        if: steps.preview.outcome == 'failure'
+        run: |
+          echo "the social preview draw failed; the site went out with the committed image" >&2
+          exit 1

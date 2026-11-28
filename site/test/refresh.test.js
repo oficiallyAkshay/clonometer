@@ -11,7 +11,6 @@ const NOW = new Date('2026-11-03T04:05:06Z');
 function world(over) {
   const pages = Object.assign({
     [`${API}repos/${OWNER}/${REPO}`]: { stargazers_count: 4, forks_count: 1, subscribers_count: 2, open_issues_count: 5 },
-    [`${API}search/issues?q=${encodeURIComponent(`repo:${OWNER}/${REPO} is:issue is:open`)}`]: { total_count: 2 },
     [`${API}users/${OWNER}/repos?type=owner&per_page=100`]: [{ name: REPO }, { name: 'one' }, { name: 'two' }, { name: 'plain' }],
     [`${API}rate_limit`]: { resources: { code_search: { remaining: 10 } } },
     [SEARCH()]: { items: [{ repository: { full_name: `${OWNER}/${REPO}` } }, { repository: { full_name: 'NeelM0906/Mference' } }, { repository: { full_name: 'NeelM0906/Mference' } }] },
@@ -34,10 +33,12 @@ test('the numbers come from GitHub, dated by the run', async () => {
   assert.strictEqual(m.totalCounted.updated, '2026-11-03');
 });
 
-test('open issues count issues only, not the pull requests the repository count includes', async () => {
-  const m = await build(world().get, NOW, {});
-  assert.strictEqual(m.openIssues, 2);
-  assert.notStrictEqual(m.openIssues, 5);
+test('the refresh asks no issue search and writes no field that nothing reads', async () => {
+  const w = world();
+  const m = await build(w.get, NOW, { downloads: { total: 7, last30d: 1 } });
+  assert.ok(!w.asked.some((u) => u.includes('/search/issues')));
+  for (const k of ['openIssues', 'downloads', 'source']) assert.ok(!(k in m), k);
+  assert.ok(!('source' in m.totalCounted));
 });
 
 test('the total across repositories sums only repositories that run clonometer and says how many', async () => {
@@ -109,13 +110,7 @@ test('a rate limited answer is retried after the wait it names', async () => {
 test('a run that cannot read one of the numbers throws and writes nothing partial', async () => {
   await assert.rejects(build(world({ [RAW(REPO)]: null }).get, NOW, {}), /clonometer/);
   await assert.rejects(build(world({ [RAW(REPO)]: { total: 'x', window: { count: 1 } } }).get, NOW, {}), /clonometer/);
-  await assert.rejects(build(world({ [`${API}search/issues?q=${encodeURIComponent(`repo:${OWNER}/${REPO} is:issue is:open`)}`]: {} }).get, NOW, {}), /issues/);
-});
-
-test('fields the script does not read are kept from the file it replaces', async () => {
-  const m = await build(world().get, NOW, { downloads: { total: 7, last30d: 1 } });
-  assert.deepStrictEqual(m.downloads, { total: 7, last30d: 1 });
-  assert.deepStrictEqual((await build(world().get, NOW, {})).downloads, { total: null, last30d: null });
+  await assert.rejects(build(world({ [`${API}repos/${OWNER}/${REPO}`]: null }).get, NOW, {}), /repository/);
 });
 
 test('main starts from an empty object when no previous numbers file exists, and still fails on a bad one', async () => {
@@ -130,7 +125,7 @@ test('main starts from an empty object when no previous numbers file exists, and
   try {
     await require('../refresh-metrics.js').main(dir);
     const written = JSON.parse(fs.readFileSync(path.join(dir, 'metrics.json'), 'utf8'));
-    assert.deepStrictEqual(written.downloads, { total: null, last30d: null });
+    assert.ok(!('downloads' in written));
     assert.strictEqual(written.clones.lifetime, 2853);
     fs.writeFileSync(path.join(dir, 'metrics.json'), '{ not json');
     await assert.rejects(require('../refresh-metrics.js').main(dir), SyntaxError);
@@ -194,4 +189,13 @@ test('the site workflow refreshes the numbers every 6 hours and before every upl
   const refresh = yml.indexOf('run: node site/refresh-metrics.js');
   assert.ok(refresh > 0, 'site.yml never runs the refresh');
   assert.ok(refresh < yml.indexOf('upload-pages-artifact'), 'the refresh must run before the Pages upload');
+});
+
+test('a failed social preview draw still deploys, then turns the run red', () => {
+  const yml = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', '..', '.github', 'workflows', 'site.yml'), 'utf8');
+  const draw = yml.slice(yml.indexOf('- name: draw the social preview'));
+  assert.match(draw, /^- name: draw the social preview\n\s+id: preview\n\s+continue-on-error: true\n/);
+  const fail = yml.indexOf("if: steps.preview.outcome == 'failure'");
+  assert.ok(fail > yml.indexOf('deploy-pages@'), 'the run must fail only after the deploy');
+  assert.match(yml.slice(fail), /^[^\n]*\n\s+run: \|\n[^\n]*\n\s+exit 1\n/);
 });

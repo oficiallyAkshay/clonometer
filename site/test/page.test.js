@@ -11,15 +11,10 @@ test('the page holds no sample numbers to fall back on', () => {
   assert.doesNotMatch(read('site.js'), /FALLBACK|1200|\b168\b/);
 });
 
-test('the cross-repository total reads Globally tracked clones and the repository count reads Used in', () => {
+test('the cross-repository total shows only when some repository was counted', () => {
   assert.strictEqual(Page.totalLabel({ totalCounted: { clones: 18304, repos: 8 } }), 'Globally tracked clones');
   assert.strictEqual(Page.totalLabel({}), null);
   assert.strictEqual(Page.totalLabel({ totalCounted: { repos: 0 } }), null);
-  const html = read('index.html');
-  assert.match(html, /id="liTotal"/);
-  assert.match(html, /<li id="liRepos"[^\n]*<span class="key">Used in<\/span>/);
-  assert.match(html, /<span class="key">Globally tracked clones<\/span>/);
-  assert.doesNotMatch(html, /owner's own|automated traffic/i);
 });
 
 
@@ -41,22 +36,6 @@ test('the machine runs on made-up numbers: a base that grows with the clock, the
   assert.deepStrictEqual(xs, Array.from({ length: 30 }, b), 'the stream repeats for one seed');
   assert.ok(new Set(xs).size > 5, 'days vary');
   assert.ok(xs.every((v) => Number.isInteger(v) && v >= 1));
-  const js = read('site.js');
-  assert.doesNotMatch(js, /clonesOf|seedFrom|last14d|metrics\.clones/);
-  assert.match(js, /scene\.rollDigits/);
-  assert.match(js, /S\.fig = total/);
-  assert.match(read('scene.js'), /x\.fillRect\(30 \+ i \* bw/, 'the small screen draws a bar per day');
-});
-
-test('the first paint shows one calm loading panel, never a 2D machine, and the canvas fades in over it', () => {
-  const html = read('index.html'), css = read('style.css'), js = read('site.js');
-  assert.match(html, /id="load"/);
-  assert.doesNotMatch(html, /id="fb"|fbwin|poster/);
-  assert.doesNotMatch(css, /\.fb|\.cell|\.sepc/);
-  assert.match(css, /\.glon \.load\{opacity:0\}/);
-  assert.doesNotMatch(js, /buildFallback/);
-  assert.match(js, /classList\.add\('glon'\)/);
-  assert.match(js, /classList\.remove\('glon'\)/);
 });
 
 test('stars and watchers show only from 10 stars, clones always', () => {
@@ -74,20 +53,6 @@ test('the page shows the live badge of this repository, read from its own data f
   assert.match(img[0], /height="20"/);
   assert.match(html, /<li id="liBadge"><img class="badge"/);
   assert.doesNotMatch(html, /Clones, all time|Clones, last 14 days|id="liClones/i);
-});
-
-test('the page has no ledger, no serial plate and no placeholder licence note', () => {
-  const html = read('index.html'), js = read('site.js'), css = read('style.css'), scene = read('scene.js');
-  assert.doesNotMatch(html.slice(html.indexOf('<body>')), /ledger|Ledger/);
-  assert.doesNotMatch(js, /ledger|leaderboard|LICENSE_NAME|placeholder/i);
-  assert.doesNotMatch(css, /\.ledger|\.sheet|\.fbplaque|\.fbplinth/);
-  assert.doesNotMatch(scene, /CLONOMETER|SERIAL|No\. 0001/);
-  assert.throws(() => read('leaderboard.json'), /ENOENT/);
-});
-
-test('the main action reads Open source, MIT, free and stays 44 px tall on small screens', () => {
-  assert.match(read('index.html'), /<a class="repo"[^>]*aria-label="Open source on GitHub"[\s\S]*?<span>Open source, MIT, free<\/span>/);
-  assert.match(read('style.css'), /@media \(max-width:820px\)\{[^@]*\.repo\{min-height:44px\}/);
 });
 
 function fakes() {

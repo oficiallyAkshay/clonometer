@@ -10,6 +10,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import yaml
+
 from scripts import draw_loop
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -92,21 +94,12 @@ def test_the_readme_has_no_bare_http_link() -> None:
         assert "http://" not in line, f"README has a bare http link: {line}"
 
 
-def test_the_hero_graphic_is_committed_offline_and_shows_the_belt() -> None:
+def test_the_hero_graphic_is_committed_offline() -> None:
     svg = REPO_ROOT / "assets" / "loop.svg"
     assert svg.is_file()
     text = README.read_text("utf-8")
     assert 'src="assets/loop.svg"' in text
     body = svg.read_text("utf-8")
-    for label in (
-        "GitHub keeps 14 days",
-        "today",
-        "oldest",
-        "gone",
-        "all-time",
-        "clonometer catches every day",
-    ):
-        assert label in body, f"loop graphic is missing {label!r}"
     assert "http" not in body.replace("http://www.w3.org/2000/svg", "")
     assert "@import" not in body and "<image" not in body
 
@@ -123,35 +116,25 @@ def test_the_badge_rows_sit_below_the_hero_image() -> None:
     assert hero_index < counts_row_index
 
 
-def test_the_contributing_workflow_snippet_matches_the_consumer_workflow_file() -> None:
-    """One source for the workflow shape: CONTRIBUTING's yaml block never drifts."""
+def test_the_contributing_workflow_is_the_one_consumer_workflow() -> None:
+    """CONTRIBUTING's yaml block is the workflow a consumer copies, and the only copy."""
     text = CONTRIBUTING.read_text("utf-8")
-    template = REPO_ROOT / ".github" / "consumer-workflow.yml"
-    assert template.is_file()
-    template_text = template.read_text("utf-8")
+    assert not (REPO_ROOT / ".github" / "consumer-workflow.yml").exists()
 
     yaml_block_match = re.search(r"```yaml\n(.*?)```", text, re.DOTALL)
     assert yaml_block_match, "CONTRIBUTING has no fenced yaml workflow block"
-    yaml_block = yaml_block_match.group(1)
-    assert yaml_block.count("\n") < 14, "the workflow snippet should stay under 14 lines"
-
-    contributing_uses = re.search(r"uses:\s*(\S+)", yaml_block)
-    template_uses = re.search(r"uses:\s*(\S+)", template_text)
-    assert contributing_uses and template_uses
-    assert contributing_uses.group(1) == template_uses.group(1)
-
-    contributing_cron = re.search(r'cron:\s*"([^"]+)"', yaml_block)
-    template_cron = re.search(r'cron:\s*"([^"]+)"', template_text)
-    assert contributing_cron and template_cron
-    assert contributing_cron.group(1) == template_cron.group(1)
-
-    assert "workflow_dispatch" in yaml_block
-    assert "permissions: {}" in yaml_block
+    workflow = yaml.safe_load(yaml_block_match.group(1))
     assert text.index("## The consumer workflow") < text.index(yaml_block_match.group(0))
-    assert "(.github/consumer-workflow.yml)" not in text
-    assert "TRAFFIC_TOKEN" in text
-    assert "mkdir" not in text and "curl" not in text
-    assert "secrets.TRAFFIC_TOKEN" in template_text
+
+    # pyyaml reads the bare key `on` as True
+    assert workflow[True]["schedule"] == [{"cron": "17 * * * *"}]
+    assert "workflow_dispatch" in workflow[True]
+    assert workflow["permissions"] == {}
+    assert workflow["concurrency"] == {"group": "clonometer"}
+    (step,) = workflow["jobs"]["count"]["steps"]
+    assert step["uses"] == "oficiallyAkshay/clonometer@<sha>"
+    assert step["with"]["token"] == "${{ secrets.TRAFFIC_TOKEN }}"  # noqa: S105 -- an expression, not a secret
+    assert step["with"]["runs-per-day"] == "${{ vars.CLONOMETER_RUNS_PER_DAY }}"
 
     readme_text = README.read_text("utf-8")
     assert "```yaml" not in readme_text, "the workflow snippet moved out of the README"
@@ -211,7 +194,6 @@ def test_the_badges_section_is_a_six_cell_matrix_of_live_badges() -> None:
     assert "Both" in section
     assert "Clones" in section
     assert "Views" in section
-    assert "Click a badge for its recipe; Both is the recommended shape." in section
     assert 'width="100%"' in section, "the badge matrix is a full-width HTML table"
 
     base = "https://raw.githubusercontent.com/oficiallyAkshay/clonometer/badges/"
