@@ -554,6 +554,11 @@ void main(){
     });
   })();
 
+  // at most 60 draws a second: a frame before its turn gets -1 and is skipped, and its time goes into the next drawn
+  // frame's step; a drawn frame gets the time of its next turn, counted from now once it has fallen a whole step behind
+  var STEP = 1000 / 60;
+  function turn(next, now) { return now < next - 3 ? -1 : (now - next < STEP ? next : now) + STEP; }
+
   /* ---------------- gl plumbing ---------------- */
   function create(canvas, opts) {
     opts = opts || {};
@@ -611,7 +616,7 @@ void main(){
       S.dirty = true;
     }
 
-    var clock = 0, lastT = 0, frameSkip = 0;
+    var clock = 0, lastT = 0, frameSkip = 0, due = 0;
     function physics(dt) {
       var moving = false;
       for (var i = 0; i < 7; i++) {
@@ -643,6 +648,9 @@ void main(){
     function frame(now) {
       S.raf = 0;
       if (!S.running) return;
+      var t = turn(due, now);
+      if (t < 0) { schedule(); return; }   // nothing is drawn, so the canvas keeps the last frame
+      due = t;
       var dt = Math.min(0.05, (now - lastT) / 1000 || 0.016); lastT = now; clock += dt;
       var anim = false;
       if (physics(dt)) anim = true;
@@ -797,5 +805,5 @@ void main(){
     return S;
   }
 
-  window.Scene = { create: create, source: FS };
+  window.Scene = { create: create, source: FS, turn: turn };
 })();

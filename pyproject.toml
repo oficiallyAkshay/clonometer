@@ -11,7 +11,6 @@ dev = [
     "pytest==9.2.0",
     "pytest-cov==7.1.0",
     "ruff==0.17.4",
-    "diff-cover==11.0.1",
     "pre-commit==4.7.0",
     "pyyaml==6.0.3",
     "drawsvg==2.4.2",
@@ -77,7 +76,7 @@ max-positional-args = 6
 # every other directory instead.
 exclude = ["venv", "\\.venv", "\\.direnv", "\\.git", "setup\\.py"]
 # Every package under [dependency-groups] is dev tooling: pytest and pyyaml
-# for the test suite, ruff for linting, pre-commit and diff-cover for CI,
+# for the test suite, ruff for linting, pre-commit for CI,
 # drawsvg for the hero-image script. None of it ships at runtime. deptry
 # treats every [dependency-groups] group as development dependencies by
 # default, so the single "dev" group here needs no extra configuration.

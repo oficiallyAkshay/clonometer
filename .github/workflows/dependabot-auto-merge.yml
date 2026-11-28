@@ -3,9 +3,9 @@
 # days if clonometer.yml goes quiet that long. Arming auto-merge on every
 # Dependabot pull request keeps commits landing on main on their own, which
 # resets both clocks without anyone watching for them. Auto-merge only
-# arms the merge: the branch ruleset's required checks (the ci job, and
-# this pull request having touched pyproject.toml also gates the audit job)
-# still have to pass before GitHub actually merges anything.
+# arms the merge: the branch ruleset's required check, the ci job, still
+# has to pass before GitHub actually merges anything. The audit job that a
+# pyproject.toml change starts is not required and does not block a merge.
 name: dependabot auto-merge
 
 on:
