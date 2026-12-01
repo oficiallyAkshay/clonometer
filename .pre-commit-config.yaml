@@ -1,17 +1,10 @@
 # The same hooks CI runs, run there through pre-commit like these. Ruff and
-# deptry's versions match the pins in pyproject.toml; actionlint, zizmor and
-# vulture are standalone tools pre-commit installs on its own and have no
-# pyproject.toml pin to match. gitleaks is not here: it needs the whole git
+# deptry run the project venv's copy through uv, so pyproject.toml holds their
+# only version; actionlint, zizmor and vulture are standalone tools pre-commit
+# installs on its own. gitleaks is not here: it needs the whole git
 # history to find a secret that was ever committed, not just the working
 # tree pre-commit hands a hook, so it runs as its own step in ci.yml instead.
 repos:
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.16.8
-    hooks:
-      - id: ruff-check
-        args: [--fix]
-      - id: ruff-format
-
   - repo: https://github.com/rhysd/actionlint
     rev: v1.7.12
     hooks:
@@ -29,6 +22,18 @@ repos:
 
   - repo: local
     hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run --no-sync ruff check --fix --force-exclude
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
+      - id: ruff-format
+        name: ruff format
+        entry: uv run --no-sync ruff format --force-exclude
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
       - id: deptry
         name: deptry
         description: >-
