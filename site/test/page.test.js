@@ -52,7 +52,16 @@ test('the page shows the live badge of this repository, read from its own data f
   assert.match(img[0], /src="https:\/\/img\.shields\.io\/badge\/dynamic\/json\?url=https:\/\/raw\.githubusercontent\.com\/oficiallyAkshay\/clonometer\/badges\/clones\.json&amp;query=\$\.badge/);
   assert.match(img[0], /height="20"/);
   assert.match(html, /<li id="liBadge"><img class="badge"/);
-  assert.doesNotMatch(html, /Clones, all time|Clones, last 14 days|id="liClones/i);
+});
+
+test('the footer holds both clone counts as text from the data file, and a failed badge image is hidden', () => {
+  const html = read('index.html'), js = read('site.js');
+  assert.match(html, /<li [^\n]*hidden[^\n]*<span class="key">Clones, 14 days<\/span><b data-k="last14d"><\/b><\/li>/);
+  assert.match(html, /<li [^\n]*hidden[^\n]*<span class="key">Clones, all time<\/span><b data-k="lifetime"><\/b><\/li>/);
+  assert.match(js, /put\('last14d', m\.clones && m\.clones\.last14d\)/);
+  assert.match(js, /put\('lifetime', m\.clones && m\.clones\.lifetime\)/);
+  assert.match(js, /badge\.addEventListener\('error'/);
+  assert.match(js, /badge\.complete && !badge\.naturalWidth/);
 });
 
 function fakes() {
