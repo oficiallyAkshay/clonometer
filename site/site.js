@@ -33,10 +33,16 @@
     var starry = Page.showStars(m);
     put('stars', starry ? m.stars : null); put('forks', m.forks); put('watchers', starry ? m.watchers : null);
     var tc = m.totalCounted || {}, label = Page.totalLabel(m);
+    put('last14d', m.clones && m.clones.last14d); put('lifetime', m.clones && m.clones.lifetime);
     put('totalCounted', label ? tc.clones : null);
     put('repos', tc.repos);
     if (tc.repos > 0) $('[data-k="repos"]').textContent += ' repos';
   }
+  // the badge image only adds to the text counts: when it cannot load, its slot goes away (no broken icon, no alt text)
+  var badge = $('#liBadge img');
+  function hideBadge() { $('#liBadge').hidden = true; }
+  badge.addEventListener('error', hideBadge);
+  if (badge.complete && !badge.naturalWidth) hideBadge();
   var metricsP = fetch('metrics.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
 
   /* ---------- self-check: sample the displays every frame, over a run of balls ---------- */
