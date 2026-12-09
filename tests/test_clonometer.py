@@ -1174,7 +1174,10 @@ def test_a_redirect_is_refused_and_the_token_never_reaches_the_other_host(
             pass
 
     redirector = http.server.HTTPServer(("127.0.0.1", 0), Redirector)
-    threads = [threading.Thread(target=s.serve_forever, daemon=True) for s in (target, redirector)]
+    threads = [
+        threading.Thread(target=s.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True)
+        for s in (target, redirector)
+    ]
     for thread in threads:
         thread.start()
     try:
