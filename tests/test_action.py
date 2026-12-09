@@ -423,7 +423,9 @@ def bare_repo(tmp_path: Path) -> Path:
 def fake_github(bare_repo: Path):
     state = _FakeState(REPO, bare_repo)
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _make_handler(state))
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread = threading.Thread(
+        target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True
+    )
     thread.start()
     try:
         yield state, f"http://127.0.0.1:{server.server_port}"
