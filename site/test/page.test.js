@@ -45,6 +45,13 @@ test('with no data file the machine shows no count at all, never a made-up one',
   assert.doesNotMatch(read('site.js'), /machineCount|series\(/);
 });
 
+test('an upright phone shows the counts in two columns, with the badge on its own row', () => {
+  const rule = read('style.css').match(/@media \(max-width:600px\)\{(.*)\}\s*$/m);
+  assert.ok(rule, 'a rule for screens up to 600 px wide');
+  assert.match(rule[1], /\.stats\{[^}]*display:grid[^}]*grid-template-columns:auto auto/);
+  assert.match(rule[1], /\.stats #liBadge\{[^}]*grid-column:1\/-1/);
+});
+
 test('stars and watchers show only from 10 stars, clones always', () => {
   assert.strictEqual(Page.showStars({ stars: 9, watchers: 4 }), false);
   assert.strictEqual(Page.showStars({ stars: 10, watchers: 4 }), true);
