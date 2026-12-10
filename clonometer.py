@@ -550,10 +550,20 @@ def _serialize(doc: dict) -> str:
     return json.dumps(doc, indent=2, sort_keys=True) + "\n"
 
 
+def numbers_name(metric: str) -> str:
+    """The file name of one metric's numbers file, on the branch and in the gist."""
+    return f"{metric}.json"
+
+
+def ledger_name(metric: str) -> str:
+    """The file name of one metric's ledger on the storage branch."""
+    return f"{metric}-ledger.json"
+
+
 def write(out_dir: Path, metric: str, numbers_doc: dict, ledger_doc: dict) -> tuple[Path, Path]:
     """Write one metric's numbers and ledger files into out_dir, creating it if needed."""
-    numbers_path = out_dir / f"{metric}.json"
-    ledger_path = out_dir / f"{metric}-ledger.json"
+    numbers_path = out_dir / numbers_name(metric)
+    ledger_path = out_dir / ledger_name(metric)
     try:
         out_dir.mkdir(parents=True, exist_ok=True)
         for path in (out_dir, numbers_path, ledger_path):
@@ -681,7 +691,7 @@ def due(api_root: str, repo: str, branch: str, token: str, runs: int, now: datet
             repo,
             branch,
             token,
-            f"{DEFAULT_METRICS}-ledger.json",
+            ledger_name(DEFAULT_METRICS),
             now.date().isoformat(),
             allow_restart=True,
         )
@@ -811,7 +821,7 @@ def _compute(
     notes: list[str] = []
     for metric in parse_metrics(args.metrics):
         traffic = fetch_traffic(api_root, args.repo, token, metric, token_source)
-        ledger_file = f"{metric}-ledger.json"
+        ledger_file = ledger_name(metric)
         previous = read_ledger(
             api_root,
             args.repo,
@@ -821,7 +831,7 @@ def _compute(
             today,
             allow_restart=args.allow_restart,
             # Views may be added to a working clones setup; clones never starts over.
-            never_published="views.json" if metric == "views" else None,
+            never_published=numbers_name(metric) if metric == "views" else None,
         )
         old_total = lifetime(previous)
         rows = traffic.get(metric) or []
@@ -881,7 +891,7 @@ def main(argv: list[str] | None = None) -> int:
             for doc, ledger_doc in results:
                 numbers_path, ledger_path = write(out_dir, doc["metric"], doc, ledger_doc)
                 print(f"{doc['metric']}: wrote {numbers_path} and {ledger_path}; {doc['badge']}")
-                gist_files[f"{doc['metric']}.json"] = _serialize(doc)
+                gist_files[numbers_name(doc["metric"])] = _serialize(doc)
             if args.gist:
                 gist_token = os.environ.get(GIST_TOKEN_ENV, "").strip() or token
                 try:
