@@ -3,15 +3,15 @@
   'use strict';
   var whole = function (n) { return typeof n === 'number' && isFinite(n) && n >= 0 && Math.floor(n) === n; };
 
-  // the machine runs on made-up numbers, never read from the data file, so none of it reflects a real clone count.
-  // The total starts at a base that grows with the clock; every ball that reaches the counter adds its own value.
-  var EPOCH = Date.UTC(2026, 0, 1), BASE = 412000, PER_SEC = 0.05, DAILY = 120;
-  function machineCount(ms) { return BASE + Math.floor(Math.max(0, ms - EPOCH) / 1000 * PER_SEC); }
-  // a repeatable stream of daily values with real-looking variation (about 0.14 to 3.6 times DAILY)
-  function series(seed) {
-    var s = seed >>> 0;
-    var rnd = function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-    return function next() { return Math.max(1, Math.round(DAILY * Math.exp(Math.log(0.14) + rnd() * Math.log(3.6 / 0.14)))); };
+  // the machine shows the real counts from the data file: the reels the all-time total, the small screen the 14-day total.
+  // The file holds only the 14-day sum, so its 14 day beads share that sum evenly (the newest days take the remainder).
+  // No file, no counts: zero reels and an empty screen.
+  function machineNumbers(m) {
+    var c = (m && m.clones) || {}, life = whole(c.lifetime) ? c.lifetime : 0;
+    if (!whole(c.last14d)) return { life: life, win: [] };
+    var base = Math.floor(c.last14d / 14), rest = c.last14d - base * 14, win = [];
+    for (var i = 0; i < 14; i++) win.push(base + (i >= 14 - rest ? 1 : 0));
+    return { life: life, win: win };
   }
 
   // stars and watchers show from 10 stars; before that the footer shows clones only
@@ -33,6 +33,6 @@
     doc.addEventListener('visibilitychange', function () { if (doc.hidden) scene.stop(); else if (!lost) scene.start(); });
   }
 
-  var api = { machineCount: machineCount, series: series, DAILY: DAILY, showStars: showStars, totalLabel: totalLabel, watch: watch };
+  var api = { machineNumbers: machineNumbers, showStars: showStars, totalLabel: totalLabel, watch: watch };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Page = api;
 })(typeof window !== 'undefined' ? window : globalThis);

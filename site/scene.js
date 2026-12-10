@@ -536,7 +536,7 @@ void main(){
     x.fillStyle = '#0d1114';
     var sum = win.reduce(function (a, b) { return a + b; }, 0);
     x.letterSpacing = '0px'; x.textAlign = 'left'; x.font = '800 118px ' + SANS;
-    x.fillText(sum.toLocaleString('en-US'), 26, 190);
+    x.fillText(win.length ? sum.toLocaleString('en-US') : '\u2013', 26, 190);   // no data file: a dash, never a made-up count
     var mx = Math.max.apply(null, win.concat([1])), n = 16, bw = (w - 60) / n;
     for (var i = 0; i < win.length; i++) { var bh = 8 + 100 * (win[i] / mx); x.fillRect(30 + i * bw + 2, h - 36 - bh, bw - 4, bh); }
     x.fillRect(30, h - 30, w - 60, 3);
@@ -593,7 +593,7 @@ void main(){
       gl.uniform1fv(U['uSX[0]'], new Float32Array(SEP_X));
       return true;
     }
-    drawGauge(opts.win || [1]);
+    drawGauge(opts.win || []);
     if (!build()) return null;
 
     var S = {
@@ -678,14 +678,6 @@ void main(){
         var d = S.drums[i];
         if (intro) { var turns = 1 + i; d.a = digits[i] - 10 * turns; d.tg = digits[i]; d.k = 38; d.t0 = clock + 0.15 + i * 0.07; if (S.reduce) { d.a = d.tg; } }
         else d.a = d.tg = digits[i];
-      }
-      S.invalidate();
-    };
-    // the drums roll forward to a new number; a drum already on its digit stays put
-    S.rollDigits = function (digits) {
-      for (var i = 0; i < 7; i++) {
-        var d = S.drums[i], cur = ((Math.round(d.tg) % 10) + 10) % 10, fwd = (digits[i] - cur + 10) % 10;
-        if (fwd) { d.tg += fwd; d.k = 60; d.t0 = clock; if (S.reduce) d.a = d.tg; }
       }
       S.invalidate();
     };
