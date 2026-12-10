@@ -6,7 +6,7 @@
 (function (root) {
   'use strict';
   var PIPE = (root.Geometry || require('./geometry.js')).PIPE;
-  var DAY = 1.7, RX = PIPE.riserX, PZ = PIPE.z, PY = PIPE.runY, BASE_Y = -1.8, SLOT0 = -3.55, PITCH = 0.52, N = 14, PAUSE = 0.9, PAUSE_Y = 0.0, LEAK_X = 3.72, FUN_Y = 1.96;
+  var DAY = 1.7, RX = PIPE.riserX, PZ = PIPE.z, PY = PIPE.runY, BASE_Y = -1.8, SLOT0 = PIPE.slot0, PITCH = PIPE.pitch, N = 14, PAUSE = 0.9, PAUSE_Y = 0.0, LEAK_X = PIPE.joinX, FUN_Y = 1.96;
   var slotX = function (k) { return SLOT0 + PITCH * k; };
     var restY = function (r) { return PY - 0.15 + r; };
 
@@ -15,7 +15,7 @@
     var full = opts.full || 2600;                    // the count that makes a full-size bead
     var rOf = function (c) { return 0.04 + 0.09 * Math.min(1, c / full); };   // wide spread: the smallest bead is a quarter the volume of a normal one, the biggest fills the tube
     var beads = [], chain = [], total = 0, stepEvents = 0, lastWin = -1, problems = [];
-    var F = { DAY: DAY, problems: problems, gateOn: true, trap: 0, landed: 0 };
+    var F = { DAY: DAY, problems: problems, gateOn: true, landed: 0 };
     function sumChain() { return chain.reduce(function (a, b) { return a + b.c; }, 0); }
     function windowEvent(kind, b, t, out) {            // one update per ball: the bead that lands and the one pushed out of the 14th slot change the total together
       var before = total, oc = out ? out.c : 0;
