@@ -1666,3 +1666,13 @@ def test_a_run_whose_newest_row_is_stale_says_so_and_still_writes(
     assert "clones: the newest traffic row is 2026-09-14, older than 2026-09-16" in out
     written = json.loads((out_dir / "clones-ledger.json").read_text("utf-8"))
     assert written["last_run"] == "2026-09-17T03:17:42Z"
+
+
+def test_write_uses_the_one_pair_of_file_names(tmp_path: Path) -> None:
+    assert clonometer.numbers_name("views") == "views.json"
+    assert clonometer.ledger_name("views") == "views-ledger.json"
+    numbers, ledger = clonometer.write(tmp_path, "views", {"a": 1}, {"b": 2})
+    assert (numbers.name, ledger.name) == (
+        clonometer.numbers_name("views"),
+        clonometer.ledger_name("views"),
+    )
