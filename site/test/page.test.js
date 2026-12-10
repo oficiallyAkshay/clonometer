@@ -28,14 +28,21 @@ test('every number in the footer starts hidden and empty, so a failed fetch leav
   }
 });
 
-test('the machine runs on made-up numbers: a base that grows with the clock, then each ball adds its own value', () => {
-  const t0 = Date.UTC(2026, 10, 4);
-  assert.ok(Page.machineCount(t0 + 3600e3) > Page.machineCount(t0));
-  assert.ok(Page.machineCount(t0) < 9999999);
-  const a = Page.series(11), b = Page.series(11), xs = Array.from({ length: 30 }, a);
-  assert.deepStrictEqual(xs, Array.from({ length: 30 }, b), 'the stream repeats for one seed');
-  assert.ok(new Set(xs).size > 5, 'days vary');
-  assert.ok(xs.every((v) => Number.isInteger(v) && v >= 1));
+test('the machine shows the real counts from the data file: the reels the all-time total, the small screen the 14-day total', () => {
+  const n = Page.machineNumbers({ clones: { lifetime: 8468, last14d: 2342 } });
+  assert.strictEqual(n.life, 8468);
+  assert.strictEqual(n.win.length, 14);
+  assert.strictEqual(n.win.reduce((a, b) => a + b, 0), 2342, 'the 14 day beads add up to the real 14-day count');
+  assert.ok(n.win.every((v) => Number.isInteger(v) && v >= 0));
+});
+
+test('with no data file the machine shows no count at all, never a made-up one', () => {
+  for (const m of [null, {}, { clones: {} }, { clones: { lifetime: -1, last14d: 'x' } }]) {
+    const n = Page.machineNumbers(m);
+    assert.strictEqual(n.life, 0);
+    assert.deepStrictEqual(n.win, []);
+  }
+  assert.doesNotMatch(read('site.js'), /machineCount|series\(/);
 });
 
 test('stars and watchers show only from 10 stars, clones always', () => {
