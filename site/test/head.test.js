@@ -61,7 +61,7 @@ test('the crawl and agent files exist and agree with each other', () => {
 
 test('the site files hold no em dash', () => {
   for (const f of ['index.html', '404.html', 'llms.txt', 'robots.txt', 'sitemap.xml', 'manifest.webmanifest', 'security.txt']) {
-    assert.ok(!read(f).includes('—'), f);
+    assert.ok(!read(f).includes('\u2014'), f);
   }
 });
 
