@@ -217,16 +217,19 @@ runs:
         fi
         # The numbers on the run's summary page, so nobody has to open a log.
         # Isolated mode (-I) keeps the working folder, the consumer's
-        # workspace, off the module path while the tokens are in the env.
+        # workspace, off the module path while the tokens are in the env;
+        # the action's own folder goes last on it, so the file names come
+        # from clonometer.py and never from a second copy here.
         if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-          python3 -I - "${CLONOMETER_OUT}" >> "${GITHUB_STEP_SUMMARY}" <<'PY'
+          python3 -I - "${CLONOMETER_OUT}" "${home}" "${CLONOMETER_METRICS}" >> "${GITHUB_STEP_SUMMARY}" <<'PY'
         import json, pathlib, sys
+        sys.path.append(sys.argv[2])
+        import clonometer
         out = pathlib.Path(sys.argv[1])
         print("| Metric | Badge line | Last 14 days | Since |")
         print("| --- | --- | --- | --- |")
-        for path in sorted(out.glob("*.json")):
-            if path.name.endswith("-ledger.json"):
-                continue
+        for metric in sorted(clonometer.parse_metrics(sys.argv[3])):
+            path = out / clonometer.numbers_name(metric)
             doc = json.loads(path.read_text(encoding="utf-8"))
             print(f"| {doc['metric']} | {doc['badge']} | {doc['window']['count']} | {doc['since']} |")
         PY
@@ -280,9 +283,22 @@ runs:
         # that starts with a dash as an option rather than a ref, and the
         # count step already refused anything check-ref-format would not
         # accept as a branch, but a full ref never carries that ambiguity.
-        if git_auth -C "${work}" fetch --quiet --depth 1 "${CLONOMETER_REMOTE}" \
-          "refs/heads/${CLONOMETER_BRANCH}" 2>/dev/null; then
+        # Only the remote's own answer that the branch is absent (exit 2)
+        # starts it empty. Any other failure stops here: a force push after
+        # a failed read would erase the ledgers this run did not write.
+        exists=0
+        git_auth ls-remote --exit-code --heads "${CLONOMETER_REMOTE}" \
+          "refs/heads/${CLONOMETER_BRANCH}" >/dev/null || exists=$?
+        if [ "${exists}" -eq 0 ]; then
+          if ! git_auth -C "${work}" fetch --quiet --depth 1 "${CLONOMETER_REMOTE}" \
+            "refs/heads/${CLONOMETER_BRANCH}"; then
+            echo "the ${CLONOMETER_BRANCH} branch could not be fetched, so nothing was pushed; run again" >&2
+            exit 1
+          fi
           git -C "${work}" checkout --quiet FETCH_HEAD -- .
+        elif [ "${exists}" -ne 2 ]; then
+          echo "the remote could not say whether the ${CLONOMETER_BRANCH} branch exists, so nothing was pushed; run again" >&2
+          exit 1
         fi
 
         files=""

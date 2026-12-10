@@ -725,6 +725,51 @@ def test_publish_refuses_the_repositorys_default_branch(
     assert _commit_count(bare_repo, default) == 1
 
 
+def _branch_sha(repo: Path, ref: str) -> str:
+    return _git(
+        "-C", str(repo), "rev-parse", ref, capture_output=True, text=True, check=True
+    ).stdout.strip()
+
+
+def test_a_failed_fetch_of_an_existing_branch_stops_publish_before_the_push(
+    tmp_path: Path, bare_repo: Path, fake_github
+) -> None:
+    """A branch that exists but cannot be read is never replaced by this run's files alone."""
+    env = _first_run(tmp_path, bare_repo, fake_github)
+    assert _run_step("count", env, tmp_path).returncode == 0
+    assert _run_step("publish", env, tmp_path).returncode == 0
+    before = _branch_sha(bare_repo, "badges")
+    # Break the fetch, not the listing: the remote still names the branch,
+    # but one object it points at is gone, so the upload fails mid-way.
+    blob = _git(
+        "-C", str(bare_repo), "rev-parse", "badges:views-ledger.json",
+        capture_output=True, text=True, check=True,
+    ).stdout.strip()
+    (bare_repo / "objects" / blob[:2] / blob[2:]).unlink()
+
+    env["CLONOMETER_METRICS"] = "clones"
+    env["CLONOMETER_OUT"] = str(tmp_path / "clones-only")
+    shutil.copytree(tmp_path / "runner-temp" / "clonometer", env["CLONOMETER_OUT"])
+    (Path(env["CLONOMETER_OUT"]) / "views.json").unlink()
+    (Path(env["CLONOMETER_OUT"]) / "views-ledger.json").unlink()
+    publish = _run_step("publish", env, tmp_path)
+    assert publish.returncode == 1
+    assert "could not be fetched, so nothing was pushed" in publish.stderr
+    assert _branch_sha(bare_repo, "badges") == before
+
+
+def test_a_remote_that_cannot_be_read_stops_publish_before_the_push(
+    tmp_path: Path, bare_repo: Path, fake_github
+) -> None:
+    env = _first_run(tmp_path, bare_repo, fake_github)
+    assert _run_step("count", env, tmp_path).returncode == 0
+    env["CLONOMETER_REMOTE"] = str(tmp_path / "nowhere.git")
+    publish = _run_step("publish", env, tmp_path)
+    assert publish.returncode == 1
+    assert "could not say whether the badges branch exists" in publish.stderr
+    assert "Contents write" not in publish.stderr
+
+
 def test_a_branch_input_shaped_like_a_git_option_is_refused_before_any_git_call(
     tmp_path: Path, bare_repo: Path, fake_github
 ) -> None:
@@ -772,7 +817,14 @@ def test_an_empty_token_input_fails_the_count_step_with_a_plain_message(
 def test_a_refused_push_names_contents_write(tmp_path: Path, bare_repo: Path, fake_github) -> None:
     env = _first_run(tmp_path, bare_repo, fake_github)
     assert _run_step("count", env, tmp_path).returncode == 0
-    env["CLONOMETER_REMOTE"] = str(tmp_path / "nowhere.git")
+    # A remote that answers reads but refuses every push, as a token without
+    # Contents write does.
+    refusing = tmp_path / "read-only.git"
+    _git("init", "--quiet", "--bare", str(refusing), check=True)
+    hook = refusing / "hooks" / "pre-receive"
+    hook.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+    hook.chmod(0o755)
+    env["CLONOMETER_REMOTE"] = str(refusing)
     publish = _run_step("publish", env, tmp_path)
     assert publish.returncode == 1
     assert "Contents write" in publish.stderr
