@@ -12,8 +12,7 @@ precision highp float;
 out vec4 oc;
 uniform vec2 uRes; uniform float uTime;
 uniform vec3 uTgt; uniform float uSpan, uYaw, uPitch, uShiftY;
-uniform float uTrap, uKeep, uDebug;
-uniform float uSpot, uGlow, uStill;
+uniform float uSpot, uGlow;
 uniform float uAng[7], uVel[7], uDX[7], uSX[2];
 uniform vec4 uBead[36]; uniform float uBA[36];
 uniform sampler2D tDig, tFace, tGau;
@@ -25,6 +24,8 @@ const vec3 AIM=vec3(0.,-0.6,-1.);
 const float TR=${fl(P.tubeR)};
 const float BR=${fl(P.bendR)}, RX=${fl(P.riserX)}, PY=${fl(P.runY)}, PZ=${fl(P.z)};
 const vec3 BC=vec3(${fl(P.bendCX)},${fl(P.bendCY)},PZ);
+// the run: slot pitch, the ring between slot 0 and the bend, and the T-join
+const float PITCH=${fl(P.pitch)}, JX0=${fl(+(P.slot0 - P.pitch / 2).toFixed(4))}, JX=${fl(P.joinX)};
 vec3 Lp;
 
 float hash(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); }
@@ -66,11 +67,11 @@ vec2 map(vec3 p){
   vec3 rq=p-vec3(RX,0.,PZ);
   float pipeF=max(length(rq.xz)-0.165,abs(p.y+1.74)-0.19);
   vec3 hq=p-vec3(0.,PY,PZ);
-  float jr=clamp(floor((p.x+3.81)/0.52+0.5),0.,16.); float rxx=-3.81+0.52*jr;
+  float jr=clamp(floor((p.x-JX0)/PITCH+0.5),0.,16.); float rxx=JX0+PITCH*jr;
   float rings=length(vec2(length(hq.yz)-0.17,p.x-rxx))-0.013;
   float rt=0.17;
   float trough=max(length(hq.yz)-rt,abs(p.x-4.72)-0.015);   // the blind end of the run, closed with a disc under the tape
-  vec3 fq=p-vec3(3.72,0.,-0.5);
+  vec3 fq=p-vec3(JX,0.,PZ);
   // the T-join: a glass pipe drops from the run into the housing, with a brass collar at the join and a flange where it meets the machine
   float flange=max(abs(length(fq.xz)-0.22)-0.035,abs(p.y-2.02)-0.025);   // where the stem meets the housing
   float collar=length(vec2(length(fq.xz)-0.172,p.y-2.36))-0.014;
@@ -98,7 +99,7 @@ vec2 map(vec3 p){
   res=mn(res,vec2(hw,2.));
   res=mn(res,vec2(tape,13.));
   // beads, only evaluated near the flow
-  float bd=min(sdBox(p-vec3(-4.38,0.4,-0.5),vec3(0.35,2.35,0.35)),sdBox(p-vec3(-0.3,2.3,-0.5),vec3(4.5,0.45,0.4)));
+  float bd=min(sdBox(p-vec3(RX,0.4,PZ),vec3(0.35,2.35,0.35)),sdBox(p-vec3(-0.3,2.3,-0.5),vec3(4.5,0.45,0.4)));
   if(bd>0.15){ res=mn(res,vec2(bd,9.)); }
   else { float db=1e3; for(int i=0;i<36;i++){ db=min(db,length(p-uBead[i].xyz)-uBead[i].w); } res=mn(res,vec2(db,9.)); }
   return res;
@@ -211,7 +212,6 @@ void main(){
   vec3 Ld=normalize(Lp-p);
   float cone=coneAt(p);
 
-  if(uDebug>0.5){ oc=vec4(step(7.5,id)*step(id,8.5)*step(0.9,n.y)*step(-2.1,p.y)*step(p.y,-1.8),step(0.5,id)*step(id,1.5)*step(0.9,n.y)*step(1.9,p.y),(id<0.?1.:0.)+((n.x!=n.x||n.y!=n.y)?1.:0.),1.); return; }
   vec3 alb=vec3(.5); float metal=0.; float rough=.5; vec3 F0=vec3(.04);
   vec3 emis=vec3(0.); float beadA=0.; bool isBead=false; float spec_k=1.; bool wall=false; bool panel=false; float cavity=1.;
 
@@ -300,8 +300,6 @@ void main(){
     alb=mix(alb,vec3(0.32,0.27,0.18),smoothstep(0.55,0.9,fbm(p.xy*9.+3.))*0.5);   // grime
     n=normalize(n+vec3(0.05*(wv-0.5),0.05*(wv-0.5),0.04*(fray-0.5)));
     rough=0.92; F0=vec3(0.03);
-  } else if(id>11.5){ alb=vec3(0.035,0.036,0.04); rough=0.55; F0=vec3(0.04);
-  } else if(id>10.5){ beadA=-1.; isBead=true;
   } else if(id>8.5&&id<9.5){ // glass beads
     float bi=0.,bdm=1e3,ba=0.;
     for(int i=0;i<36;i++){ float dd=length(p-uBead[i].xyz)-uBead[i].w; if(dd<bdm){ bdm=dd; ba=uBA[i]; } }
@@ -360,7 +358,6 @@ void main(){
     float F=0.06+0.94*pow(1.-ndv,4.);
     float spc=pow(max(dot(reflect(-Ld,n),-rd),0.),48.)*cone;
     col=tint*(0.30+0.95*nl+0.25*ndv)*(0.5+0.5*smoothstep(0.0,0.45,ndv))+refl*F*0.7+vec3(1.)*spc*1.2;
-    if(beadA<0.){ vec3 bf=vec3(0.62,0.50,0.30); vec3 e2=envMap(reflect(rd,n),0.22,cone); col=e2*bf*1.25; }
   } else if(wall){
     vec3 c0=vec3(0.,0.,0.);
     float sp=cone;
@@ -404,9 +401,9 @@ void main(){
     if(h2>0.&&a2>1e-6){ float tg=(-b2-sqrt(h2))/a2; vec3 pg=ro+rd*tg;
       if(tg>0.&&tg<t&&pg.x>BC.x&&pg.x<4.72){ vec3 ng=normalize(vec3(0.,pg.y-PY,pg.z-PZ)); float F=0.04+0.96*pow(1.-abs(dot(rd,ng)),4.);
         col=col*0.84+envMap(reflect(rd,ng),0.03,cone*0.9+0.1)*F*2.4+vec3(0.55,0.62,0.6)*smoothstep(0.35,0.0,abs(dot(rd,ng)))*0.35; } }
-    vec2 o3=ro.xz-vec2(3.72,PZ); float a3=dot(rd.xz,rd.xz), b3=dot(o3,rd.xz), c3=dot(o3,o3)-TR*TR; float h3=b3*b3-a3*c3;   // the downward leg of the T, into the housing where it always entered
+    vec2 o3=ro.xz-vec2(JX,PZ); float a3=dot(rd.xz,rd.xz), b3=dot(o3,rd.xz), c3=dot(o3,o3)-TR*TR; float h3=b3*b3-a3*c3;   // the downward leg of the T, into the housing where it always entered
     if(h3>0.&&a3>1e-6){ float tg=(-b3-sqrt(h3))/a3; vec3 pg=ro+rd*tg;
-      if(tg>0.&&tg<t&&pg.y>2.02&&pg.y<PY){ vec3 ng=normalize(vec3(pg.x-3.72,0.,pg.z-PZ)); float F=0.04+0.96*pow(1.-abs(dot(rd,ng)),4.);
+      if(tg>0.&&tg<t&&pg.y>2.02&&pg.y<PY){ vec3 ng=normalize(vec3(pg.x-JX,0.,pg.z-PZ)); float F=0.04+0.96*pow(1.-abs(dot(rd,ng)),4.);
         col=col*0.84+envMap(reflect(rd,ng),0.03,cone*0.9+0.1)*F*2.4+vec3(0.55,0.62,0.6)*smoothstep(0.35,0.0,abs(dot(rd,ng)))*0.35; } }
     // the bend: the quarter torus between them, found by marching its distance field from where the ray enters its box
     vec3 bh=vec3((BR+TR)*0.5,(BR+TR)*0.5,TR), bm=BC+vec3(-bh.x,bh.y,0.);
@@ -457,7 +454,7 @@ void main(){
   col=col*(2.51*col+0.03)/(col*(2.43*col+0.59)+0.14);
   col=pow(clamp(col,0.,1.),vec3(1./2.2));
   float g=hash(gl_FragCoord.xy+vec2(floor(uTime*24.)*7.13,0.))-0.5;
-  col+=g*0.045*(1.-uStill*0.0);
+  col+=g*0.045;
   oc=vec4(col,1.);
 }`;
 
@@ -565,7 +562,7 @@ void main(){
     var gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
     if (!gl) return null;
     function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.warn(gl.getShaderInfoLog(s)); return null; } return s; }
-    var UNAMES = ['uRes', 'uTime', 'uTgt', 'uSpan', 'uYaw', 'uPitch', 'uShiftY', 'uSpot', 'uGlow', 'uStill', 'uAng[0]', 'uVel[0]', 'uDX[0]', 'uSX[0]', 'uTrap', 'uKeep', 'uDebug', 'uBead[0]', 'uBA[0]', 'tDig', 'tFace', 'tGau'];
+    var UNAMES = ['uRes', 'uTime', 'uTgt', 'uSpan', 'uYaw', 'uPitch', 'uShiftY', 'uSpot', 'uGlow', 'uAng[0]', 'uVel[0]', 'uDX[0]', 'uSX[0]', 'uBead[0]', 'uBA[0]', 'tDig', 'tFace', 'tGau'];
     var U, aniso, tGau;
     function tex(unit, canvasEl, wrapT) {
       var t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
@@ -634,15 +631,14 @@ void main(){
 
     var interacting = 0, quietSince = 0;
     function shiftOf() { return portrait() ? -0.15 : -0.255; }
-    function setUniforms(cc, now, dbg) {
+    function setUniforms(cc, now) {
       gl.uniform2f(U.uRes, S.w, S.h); gl.uniform1f(U.uTime, S.reduce ? 3.7 : now / 1000);
       gl.uniform3f(U.uTgt, cc.t[0], cc.t[1], cc.t[2]); gl.uniform1f(U.uSpan, cc.span); gl.uniform1f(U.uYaw, cc.yaw); gl.uniform1f(U.uPitch, cc.pit); gl.uniform1f(U.uShiftY, cc.sh);
       var drift = S.reduce ? 0 : Math.sin(now / 1000 * 0.25) * 0.12;
-      gl.uniform1f(U.uSpot, -0.55 + drift); gl.uniform1f(U.uGlow, S.glow); gl.uniform1f(U.uStill, S.reduce ? 1 : 0);
+      gl.uniform1f(U.uSpot, -0.55 + drift); gl.uniform1f(U.uGlow, S.glow);
       var A = new Float32Array(7), V = new Float32Array(7);
       for (var i = 0; i < 7; i++) { A[i] = S.drums[i].a; V[i] = S.drums[i].v; }
       gl.uniform1fv(U['uAng[0]'], A); gl.uniform1fv(U['uVel[0]'], V);
-      gl.uniform1f(U.uTrap, S.trap); gl.uniform1f(U.uKeep, 0); gl.uniform1f(U.uDebug, dbg ? 1 : 0);
       var pk = S.packBeads(); gl.uniform4fv(U['uBead[0]'], pk[0]); gl.uniform1fv(U['uBA[0]'], pk[1]);
     }
     function frame(now) {
@@ -666,54 +662,10 @@ void main(){
       if (!anim && !S.dirty && S.reduce) return;
       S.dirty = false;
       var cc = { t: [cur.tx, cur.ty, 0], span: cur.span, yaw: cur.yaw, pit: cur.pit, sh: shiftOf() };
-      setUniforms(cc, now, false);
+      setUniforms(cc, now);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-      S.frames = (S.frames || 0) + 1;
       if (!S.reduce || anim) schedule();
     }
-    // render fixed poses with a flat-colour debug pass and check that straight edges stay straight
-    S.selfCheck = function () {
-      var poses = [
-        { tx: 0.1, ty: -0.06, span: 13.1, yaw: 0.08, pit: 0.15 }, { tx: 0.1, ty: -0.06, span: 13.1, yaw: 0.9, pit: 0.3 },
-        { tx: 0.1, ty: 0.3, span: 13.4, yaw: -0.9, pit: 0.5 }, { tx: -1.5, ty: -0.5, span: 8, yaw: 0.4, pit: 0.2 },
-        { tx: 2, ty: -1, span: 6, yaw: -0.5, pit: 0.7 },
-        // the extreme allowed poses: no void or seam may show
-        { tx: 0, ty: 0.3, span: 15, yaw: 1.17, pit: 1.05, ext: 1 }, { tx: 0, ty: 0.3, span: 15, yaw: -1.17, pit: -0.08, ext: 1 },
-        { tx: 2.5, ty: 1.8, span: 15, yaw: 1.17, pit: 0.5, ext: 1 }, { tx: -2.5, ty: -1.2, span: 5, yaw: -1.17, pit: 1.05, ext: 1 },
-        { tx: 2.5, ty: -1.2, span: 5, yaw: 1.17, pit: -0.08, ext: 1 }, { tx: -2.5, ty: 1.8, span: 15, yaw: 0, pit: -0.08, ext: 1 },
-        { tx: 0, ty: 0.3, span: 15, yaw: 0, pit: 1.05, ext: 1 }
-      ];
-      var out = [], W = S.w, H = S.h, buf = new Uint8Array(W * H * 4);
-      poses.forEach(function (p) {
-        var cc = { t: [p.tx, p.ty, 0], span: p.span, yaw: p.yaw, pit: p.pit, sh: shiftOf() };
-        setUniforms(cc, 0, true); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, buf);
-        var res = { pose: p, lines: [] };
-        var voids = 0; for (var q = 2; q < buf.length; q += 4) if (buf[q] > 128) voids++;
-        res.void = voids; res.voidPass = voids === 0;
-        if (p.ext) { out.push(res); return; }
-        [0, 1].forEach(function (ch) {           // 0: plinth cap top, 1: housing top; check the lower boundary of each mask
-          var pts = [];
-          for (var x = Math.floor(W * 0.3); x < W * 0.7; x += Math.max(1, Math.floor(W / 120))) {
-            for (var y = 0; y < H; y++) { if (buf[((y * W) + x) * 4 + ch] > 128) { pts.push([x, y]); break; } }   // gl rows count up from the bottom: first hit = lower boundary
-          }
-          if (pts.length < 8) { res.lines.push({ ch: ch, n: pts.length, skipped: true }); return; }
-          function fit(a, b) {            // least squares line through pts[a..b), worst deviation
-            var n = b - a, sx = 0, sy = 0, sxx = 0, sxy = 0, i;
-            for (i = a; i < b; i++) { sx += pts[i][0]; sy += pts[i][1]; sxx += pts[i][0] * pts[i][0]; sxy += pts[i][0] * pts[i][1]; }
-            var den = n * sxx - sx * sx, m = den ? (n * sxy - sx * sy) / den : 0, b0 = (sy - m * sx) / n, w = 0;
-            for (i = a; i < b; i++) w = Math.max(w, Math.abs(pts[i][1] - (m * pts[i][0] + b0)));
-            return w;
-          }
-          // an edge pair seen in perspective makes at most one corner: the boundary must be one or two straight segments
-          var best = fit(0, pts.length), segs = 1;
-          for (var s = 4; s < pts.length - 4; s++) { var w2 = Math.max(fit(0, s), fit(s, pts.length)); if (w2 < best) { best = w2; segs = 2; } }
-          res.lines.push({ ch: ch, n: pts.length, segments: segs, maxDevPx: +best.toFixed(2), pass: best <= 1.6 + H / 500 });
-        });
-        out.push(res);
-      });
-      gl.uniform1f(U.uDebug, 0); S.invalidate();
-      return out;
-    };
     function schedule() { if (!S.raf && S.running) S.raf = requestAnimationFrame(frame); }
     S.invalidate = function () { S.dirty = true; if (S.running) schedule(); };
     S.start = function () { if (S.running) return; S.running = true; lastT = performance.now(); S.invalidate(); };
@@ -742,10 +694,10 @@ void main(){
       onGate: function (cnt, on) { if (opts.onGate) opts.onGate(cnt, on); },
       onWindow: function (total, cs, ev) { drawGauge(cs); upload(3, tGau, gauge.c); if (opts.onWindow) opts.onWindow(total, cs, ev); S.invalidate(); }
     });
-    S.flow = flow; S.dayLen = flow.DAY; S.trap = 0; S.keep = 1.0;
+    S.flow = flow; S.dayLen = flow.DAY;
     S.seedTube = flow.seed;
     S.setGate = function (on) { flow.gateOn = on; };
-    S.stepBeads = function (dt, now) { var m = flow.step(dt, now / 1000); S.trap = flow.trap; S.keep = flow.keep; return m; };
+    S.stepBeads = function (dt, now) { return flow.step(dt, now / 1000); };
     S.packBeads = flow.pack;
 
 
@@ -796,9 +748,6 @@ void main(){
       if (used) e.preventDefault();
     });
     S.resetCam = resetCam;
-    S.drumDigits = function () { return S.drums.map(function (d) { return ((Math.round(d.tg) % 10) + 10) % 10; }); };
-    S.camState = function () { return { target: JSON.parse(JSON.stringify(tg)), now: cur && JSON.parse(JSON.stringify(cur)) }; };
-    if (/[?&]selfcheck\b/.test(location.search)) window.__scene = S;
     if (window.ResizeObserver) new ResizeObserver(function () { resize(); }).observe(canvas);
     S.resize = resize;
     resize();

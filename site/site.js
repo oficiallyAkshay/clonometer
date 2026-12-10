@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   var REPO_SLUG = 'oficiallyAkshay/clonometer';
+  var RX = window.Geometry.PIPE.riserX;
 
   var $ = function (s) { return document.querySelector(s); };
   var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
@@ -20,11 +21,10 @@
   function digitsOf(n) { var s = String(n); while (s.length < 7) s = '0' + s; return s.slice(-7).split('').map(Number); }
   function show() { vLife.textContent = fmt(S.life); vWin.textContent = fmt(S.fig); }
 
-  var ball = { gated: [], landed: [], left: [] };
   var vLife = $('#vLife'), vWin = $('#vWin');
   var scene = null;
-  function onGate(c, on) { if (!on) return; ball.gated.push(c); S.life += c; show(); if (scene) scene.rollDigits(digitsOf(S.life)); }
-  function onWindow(total, cs, ev) { if (ev && ev.kind === 'land') ball.landed.push(ev.bead); if (ev && ev.kind === 'expire') ball.left.push(ev.bead); S.fig = total; show(); }
+  function onGate(c, on) { if (!on) return; S.life += c; show(); if (scene) scene.rollDigits(digitsOf(S.life)); }
+  function onWindow(total) { S.fig = total; show(); }
 
   /* ---------- the bar: numbers from metrics.json; a number the file lacks stays hidden ---------- */
   function putFooter(m) {
@@ -44,26 +44,6 @@
   badge.addEventListener('error', hideBadge);
   if (badge.complete && !badge.naturalWidth) hideBadge();
   var metricsP = fetch('metrics.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
-
-  /* ---------- self-check: sample the displays every frame, over a run of balls ---------- */
-  if (/[?&]selfcheck\b/.test(location.search)) window.__displayCheck = function (nBalls) {
-    return new Promise(function (resolve) {
-      var base = S.life, samples = [], lastW = vWin.textContent, changes = [], t0 = performance.now();
-      var gated0 = ball.gated.length;
-      (function tick(now) {
-        var w = vWin.textContent;
-        if (w !== lastW) { changes.push({ t: now - t0, from: lastW, to: w, delta: +w.replace(/,/g, '') - +lastW.replace(/,/g, '') }); lastW = w; }
-        if (ball.gated.length - gated0 < nBalls + 15) return requestAnimationFrame(tick);
-        var counted = ball.gated.slice(gated0);
-        var vals = {}; ball.landed.concat(ball.left).forEach(function (v) { vals[v] = 1; });
-        var ok = changes.every(function (c) { return vals[Math.abs(c.delta)]; });
-        var gaps = changes.slice(1).map(function (c, i) { return c.t - changes[i].t; });
-        var drums = scene ? scene.drumDigits().join('') : null, want = digitsOf(S.life).join('');
-        resolve({ balls: counted.length, windowChanges: changes.length, everyChangeIsOneBall: ok, minGapMs: Math.round(Math.min.apply(null, gaps)),
-          lifetimeFrozen: S.life === base, windowFrozen: changes.length === 0, lifetime: S.life, drumsMatchLifetime: drums === want, drums: drums });
-      })(performance.now());
-    });
-  };
 
   /* ---------- scene ---------- */
   var canvas = $('#gl');
@@ -85,7 +65,7 @@
     try { scene = window.Scene.create(canvas, { reduce: reduce, replay: !reduce, win: S.win, next: next, full: Page.DAILY * 4, onGate: onGate, onWindow: onWindow }); ok = !!scene; } catch (e) { console.warn(e); scene = null; }
     if (!ok) { noGL(); return; }
     scene.setDigits(digitsOf(S.life), !reduce);
-    scene.seedTube(S.win, reduce ? [{ c: 90, x: -4.38, y: 0.8, z: -1.1 }, { c: 400, x: -4.38, y: 2.4, z: -1.1 }, { c: 60, x: -4.2, y: 2.0, z: -0.2 }] : []);
+    scene.seedTube(S.win, reduce ? [{ c: 90, x: RX, y: 0.8, z: -1.1 }, { c: 400, x: RX, y: 2.4, z: -1.1 }, { c: 60, x: -4.2, y: 2.0, z: -0.2 }] : []);
     scene.start();
     requestAnimationFrame(function () { requestAnimationFrame(function () { canvas.classList.add('on'); root.classList.add('glon'); }); });
     addEventListener('resize', function () { scene.resize(); });

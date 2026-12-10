@@ -29,6 +29,30 @@ test('the shader draws the riser, the bend and the run with the one tube radius,
   assert.ok((src.match(/\bTR\b/g) || []).length >= 6, 'riser, run and bend do not all use TR');
 });
 
+test('the run numbers live in PIPE: the slot pitch, slot 0 and the T-join, and the shader and the bead model read them', () => {
+  assert.strictEqual(PIPE.riserX, -4.38);
+  assert.strictEqual(PIPE.slot0, -3.55);
+  assert.strictEqual(PIPE.pitch, 0.52);
+  assert.strictEqual(PIPE.joinX, 3.72);
+  assert.ok(PIPE.slot0 > PIPE.bendCX, 'slot 0 sits past the bend, on the run');
+  assert.ok(PIPE.slot0 + 13 * PIPE.pitch < PIPE.joinX, 'the 14th slot ends before the T-join');
+  global.window = { Geometry: require('../geometry.js') };
+  global.document = { createElement: () => ({ getContext: () => ({}) }) };
+  delete require.cache[require.resolve('../scene.js')];
+  require('../scene.js');
+  const src = global.window.Scene.source;
+  assert.ok(src.includes('const float PITCH=0.52, JX0=-3.81, JX=3.72;'), 'the shader does not take the run numbers from PIPE');
+  for (const file of ['scene.js', 'flow.js', 'site.js']) {
+    const text = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', file), 'utf8');
+    assert.doesNotMatch(text, /\b3\.72\b|-4\.38\b|-3\.81\b|-3\.55\b|\/0\.52\b|= 0\.52\b/, file + ' types a pipe number by hand');
+  }
+  const f = Flow.create({ full: 132 });
+  f.seed([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
+  const P = f.pack()[0];
+  assert.ok(Math.abs(P[0] - PIPE.slot0) < 1e-6 && Math.abs(P[4] - (PIPE.slot0 + PIPE.pitch)) < 1e-6,   // pack() holds Float32
+    'the bead model does not seat beads at slot0 + pitch * k');
+});
+
 test('beads stay inside the tube all the way up the riser, round the bend and along the run', () => {
   const f = Flow.create({ full: 132, onWindow: () => {}, onGate: () => {} });
   f.seed([18, 22, 25, 30, 19, 17, 9, 6, 28, 31, 24, 23, 27, 33]);
