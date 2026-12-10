@@ -52,6 +52,14 @@ test('an upright phone shows the counts in two columns, with the badge on its ow
   assert.match(rule[1], /\.stats #liBadge\{[^}]*grid-column:1\/-1/);
 });
 
+test('a sideways phone gets one short footer: the stack line goes, the statement stays on one line, the counts sit in two columns', () => {
+  const rule = read('style.css').match(/@media \(max-height:500px\) and \(min-width:601px\)\{([\s\S]*?)\n\}/);
+  assert.ok(rule, 'a rule for a phone held sideways');
+  assert.match(rule[1], /\.intro \.tech[^{]*\{display:none\}/, 'the stack line, which broke into a column of single words, is hidden');
+  assert.match(rule[1], /\.intro \.sub\{[^}]*white-space:nowrap/);
+  assert.match(rule[1], /\.stats\{[^}]*grid-template-columns:auto auto/);
+});
+
 test('stars and watchers show only from 10 stars, clones always', () => {
   assert.strictEqual(Page.showStars({ stars: 9, watchers: 4 }), false);
   assert.strictEqual(Page.showStars({ stars: 10, watchers: 4 }), true);
