@@ -742,8 +742,13 @@ def test_a_failed_fetch_of_an_existing_branch_stops_publish_before_the_push(
     # Break the fetch, not the listing: the remote still names the branch,
     # but one object it points at is gone, so the upload fails mid-way.
     blob = _git(
-        "-C", str(bare_repo), "rev-parse", "badges:views-ledger.json",
-        capture_output=True, text=True, check=True,
+        "-C",
+        str(bare_repo),
+        "rev-parse",
+        "badges:views-ledger.json",
+        capture_output=True,
+        text=True,
+        check=True,
     ).stdout.strip()
     (bare_repo / "objects" / blob[:2] / blob[2:]).unlink()
 
