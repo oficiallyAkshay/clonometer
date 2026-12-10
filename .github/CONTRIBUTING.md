@@ -28,6 +28,7 @@ that repository's own workflow, not in this action.
 uv sync --all-groups
 uv run pre-commit install
 uv run pytest
+node --test site/test/*.test.js
 ```
 
 **Leanness.** Before a release, run the ponytail audit skill (a Claude Code
@@ -158,9 +159,10 @@ Gist: with --gist, write mode PATCHes the numbers files, never the ledgers, into
 
 | Check | Runs on | Blocks merge |
 | --- | --- | --- |
-| pre-commit hooks (ruff, every rule set; actionlint; zizmor; vulture; deptry) and pinact | `checks` | yes |
+| pre-commit hooks (ruff, every rule set; actionlint; zizmor; vulture; deptry; no em dash) and pinact | `checks` | yes |
 | secrets scan over the whole history (gitleaks, not a pre-commit hook here since it needs history a hook never sees) | `checks` | yes |
 | pytest with coverage | `test`, on 3.11, 3.12 and 3.14 | yes |
+| site tests (`node --test site/test/*.test.js`) | `site-tests` | yes |
 | coverage upload | `test`, on 3.14 only | no |
 | gate | `ci` | yes |
 | dependency audit | `audit`, weekly and on a pull request touching `pyproject.toml` | no |

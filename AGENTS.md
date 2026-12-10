@@ -9,6 +9,7 @@ library only, no runtime dependencies.
 | `action.yml` | The composite action: four bash steps, gate, fetch, count and publish |
 | `tests/` | pytest, fake HTTP, fake ledger, fake git |
 | `scripts/` | The hero drawing script |
+| `site/` | The project site and its tests, run with `node --test site/test/*.test.js` |
 | `.github/workflows/` | CI gates and the dogfood workflow |
 
 Reference: [CONTRIBUTING](.github/CONTRIBUTING.md) holds the consumer

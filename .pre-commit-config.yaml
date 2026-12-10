@@ -44,3 +44,9 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+      - id: no-em-dash
+        name: no em dash
+        description: The em dash rule in CONTRIBUTING, for every file in the repository.
+        entry: "\u2014"
+        language: pygrep
+        types: [text]

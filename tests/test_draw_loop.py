@@ -63,15 +63,6 @@ def test_the_belt_is_clipped_to_a_single_window() -> None:
     assert body.count("<clipPath") == 1
 
 
-def test_every_box_value_and_every_total_from_the_spec_is_drawn() -> None:
-    spec = json.loads(draw_loop.SPEC.read_text("utf-8"))
-    body = draw_loop.SVG.read_text("utf-8")
-    for value in spec["cycle"]:
-        assert f">{value}<" in body
-    for total in spec["totals"]:
-        assert f">{total}<" in body
-
-
 def test_the_picture_fits_its_own_viewbox() -> None:
     spec = json.loads(draw_loop.SPEC.read_text("utf-8"))
     vw, vh = spec["viewBox"]

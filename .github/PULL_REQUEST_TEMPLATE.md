@@ -12,3 +12,4 @@ The revert command, or the file to delete.
 
 - [ ] `uv run pre-commit run --all-files`
 - [ ] `uv run pytest`
+- [ ] `node --test site/test/*.test.js`

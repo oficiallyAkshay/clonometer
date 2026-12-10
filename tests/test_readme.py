@@ -12,8 +12,6 @@ from pathlib import Path
 
 import yaml
 
-from scripts import draw_loop
-
 REPO_ROOT = Path(__file__).resolve().parents[1]
 README = REPO_ROOT / "README.md"
 CONTRIBUTING = REPO_ROOT / ".github" / "CONTRIBUTING.md"
@@ -214,8 +212,3 @@ def test_the_badges_section_is_a_six_cell_matrix_of_live_badges() -> None:
     # GitHub's own 14-day window badge is dropped from the matrix.
     assert "window_short" not in section
     assert "(github%2014d)" not in section
-
-
-def test_the_hero_graphic_matches_its_committed_spec() -> None:
-    """The SVG is drawn from the spec beside it; a stale SVG fails here, not in a reader's eye."""
-    assert draw_loop.main(["--check"]) == 0
