@@ -60,6 +60,18 @@ test('a sideways phone gets one short footer: the stack line goes, the statement
   assert.match(rule[1], /\.stats\{[^}]*grid-template-columns:auto auto/);
 });
 
+test('the loading and no-3D message reads at 4.5 to 1 or more against the wall', () => {
+  const css = read('style.css');
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+  const lum = (h) => { const [r, g, b] = hex(h).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const vars = Object.fromEntries([...css.matchAll(/--([\w-]+):(#[0-9a-f]{6})/gi)].map((x) => [x[1], x[2]]));
+  const rule = css.match(/\.ltxt\{[^}]*color:([^;}]+)/)[1].trim();
+  const fg = rule.startsWith('var(') ? vars[rule.slice(6, -1)] : rule;
+  const [a, b] = [lum(fg), lum(vars.wall)].sort((x, y) => y - x);
+  const ratio = (a + 0.05) / (b + 0.05);
+  assert.ok(ratio >= 4.5, 'contrast ' + ratio.toFixed(2) + ' to 1 for ' + fg + ' on ' + vars.wall);
+});
+
 test('stars and watchers show only from 10 stars, clones always', () => {
   assert.strictEqual(Page.showStars({ stars: 9, watchers: 4 }), false);
   assert.strictEqual(Page.showStars({ stars: 10, watchers: 4 }), true);
