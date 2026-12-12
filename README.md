@@ -40,11 +40,11 @@ Install: store a fine-grained token as `TRAFFIC_TOKEN` and add `oficiallyAkshay/
 | Installation | Action | Copy its workflow | Action |
 | Storage | Branch or gist | Gist | Branch |
 | Output | Numbers file | One badge | Reports |
-| Token | Traffic read, contents write | Traffic read, gist write | Traffic read, contents write |
+| Token | Traffic read, contents write; a classic `GIST_TOKEN` with the gist scope for the gist mirror | Traffic read, gist write | Traffic read, contents write |
 
 ## Security and limits
 
-clonometer needs one fine-grained token scoped to your repository, Administration read and Contents write, and sends it only as a request header.
+clonometer needs one fine-grained token scoped to your repository, Administration read and Contents write. The gist mirror needs a second, classic token with only the gist scope, stored as `GIST_TOKEN`, since a fine-grained token cannot write a gist. clonometer sends each token only as a request header.
 
 - ❌ contacts a third-party service
 - ❌ sends telemetry

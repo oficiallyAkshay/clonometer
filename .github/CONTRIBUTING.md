@@ -90,7 +90,7 @@ hourly tick and the `runs-per-day` line.
 | `branch` | `badges` | Storage branch the ledger and numbers files live on |
 | `metrics` | `clones` | `clones` or `clones,views` |
 | `gist` | empty | Gist id to mirror the numbers files into, for a private repository |
-| `gist_token` | empty | Classic token with the gist scope; the `token` input is used when empty |
+| `gist_token` | empty | Classic token with the gist scope, required for the gist mirror; a fine-grained `token` cannot write a gist |
 | `runs-per-day` | `2` | Scheduled runs that count each day, 1 to 24; pass `${{ vars.CLONOMETER_RUNS_PER_DAY }}` so the repository variable sets it. Empty or not a whole number means 2, outside 1 to 24 is clamped. A run started any other way always counts |
 | `allow-restart` | `false` | For one run only: start a fresh ledger when the storage branch exists but its ledger file is missing, instead of refusing. Set it back to `false` (or remove it) right after; see the storage branch table below for why |
 
@@ -149,7 +149,7 @@ clonometer OWNER/NAME --due RUNS [--branch badges]
 | --- | --- |
 | `CLONOMETER_TOKEN` | The token; `GITHUB_TOKEN` is read when it is unset and can never work |
 | `CLONOMETER_API` | API root override for tests, https only, default `https://api.github.com` |
-| `CLONOMETER_GIST_TOKEN` | The classic token with the gist scope that `--gist` uses; the main token is used when it is unset |
+| `CLONOMETER_GIST_TOKEN` | The classic token with the gist scope that `--gist` needs; a fine-grained main token cannot write a gist |
 | exit `0` or `1` | Numbers printed or files written, read-only without `--write`; or one line on stderr and nothing written |
 | exit `3` | Files written, but the gist refused them; one line on stderr. The action still publishes the branch, then fails the run |
 
