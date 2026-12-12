@@ -1,0 +1,18 @@
+{
+  "badge": "1,035 (7d) \u2022 8,786 (all-time)",
+  "last7": 1035,
+  "last7_short": "1,035",
+  "metric": "clones",
+  "repo": "oficiallyAkshay/clonometer",
+  "schema": 1,
+  "since": "2026-09-03",
+  "total": 8786,
+  "total_short": "8,786",
+  "updated": "2026-12-12",
+  "window": {
+    "count": 2542,
+    "days": 14,
+    "uniques": 873
+  },
+  "window_short": "2,542"
+}
