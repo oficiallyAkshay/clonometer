@@ -5,9 +5,10 @@
 
   // the machine shows the real counts from the data file: the reels the all-time total, the small screen the 14-day total.
   // The file holds only the 14-day sum, so its 14 day beads share that sum evenly (the newest days take the remainder).
-  // No file, no counts: zero reels and an empty screen.
+  // No file or no all-time count: null, so the page says the counts could not load and never shows a made-up 0.
   function machineNumbers(m) {
-    var c = (m && m.clones) || {}, life = whole(c.lifetime) ? c.lifetime : 0;
+    var c = (m && m.clones) || {}, life = c.lifetime;
+    if (!whole(life)) return null;
     if (!whole(c.last14d)) return { life: life, win: [] };
     var base = Math.floor(c.last14d / 14), rest = c.last14d - base * 14, win = [];
     for (var i = 0; i < 14; i++) win.push(base + (i >= 14 - rest ? 1 : 0));
