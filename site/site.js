@@ -14,9 +14,9 @@
   $('#lRepo').href = 'https://github.com/' + REPO_SLUG;
 
   /* ---------- the machine's numbers: the real counts from metrics.json, set once it loads; the balls only replay them ---------- */
-  var S = { life: 0, win: [], fig: 0 };
+  var S = { life: null, win: [], fig: null };
   function digitsOf(n) { var s = String(n); while (s.length < 7) s = '0' + s; return s.slice(-7).split('').map(Number); }
-  function show() { vLife.textContent = fmt(S.life); vWin.textContent = fmt(S.fig); }
+  function show() { vLife.textContent = S.life === null ? '' : fmt(S.life); vWin.textContent = S.fig === null ? '' : fmt(S.fig); }
 
   var vLife = $('#vLife'), vWin = $('#vWin');
   var scene = null;
@@ -43,8 +43,8 @@
 
   /* ---------- scene ---------- */
   var canvas = $('#gl');
-  // the loading panel stays in place; with no 3D support only its words change
-  function noGL() { root.classList.add('nogl'); root.classList.remove('glon'); canvas.style.display = 'none'; $('#ltxt').textContent = 'This view needs WebGL 2'; }
+  // the loading panel stays in place; with no 3D support, or no counts to show, only its words change
+  function noGL(why) { root.classList.add('nogl'); root.classList.remove('glon'); canvas.style.display = 'none'; $('#ltxt').textContent = why || 'This view needs WebGL 2'; }
   function barH() { root.style.setProperty('--barH', $('#bar').offsetHeight + 'px'); }
   barH(); addEventListener('resize', barH);
   show();
@@ -57,6 +57,8 @@
   metricsP.then(putFooter);
   Promise.all([fontsReady, metricsP]).then(function (r) {
     var n = Page.machineNumbers(r[1]), ok = false;
+    // no counts: the footer and the loading panel say so, and the wheels are never built to show a 0
+    if (!n) { $('#liNone').hidden = false; noGL('Counts could not load'); return; }
     S.life = n.life; S.win = n.win; S.fig = n.win.reduce(function (a, b) { return a + b; }, 0); show();
     if (/[?&]nogl\b/.test(location.search)) { noGL(); return; }
     try { scene = window.Scene.create(canvas, { reduce: reduce, replay: !reduce, win: S.win, full: Math.max(1, S.fig / 14 * 4), onWindow: onWindow }); ok = !!scene; } catch (e) { console.warn(e); scene = null; }
