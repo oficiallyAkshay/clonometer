@@ -48,6 +48,7 @@ h1{max-width:none}
 .stats li[data-tip]:hover::after,.stats li[data-tip]:focus-visible::after{opacity:1;visibility:visible;transform:none}
 .stats li:nth-last-child(-n+2)[data-tip]::after{left:auto;right:0}
 .stats #liBadge{min-height:44px}
+.stats #liNone{white-space:nowrap}
 
 /* loading state: one calm panel that stays put; the canvas fades in over it and it fades out, nothing else appears */
 .load{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:14px;transition:opacity .5s}

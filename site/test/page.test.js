@@ -38,10 +38,9 @@ test('the machine shows the real counts from the data file: the reels the all-ti
 
 test('with no data file the machine shows no count at all, never a made-up one', () => {
   for (const m of [null, {}, { clones: {} }, { clones: { lifetime: -1, last14d: 'x' } }]) {
-    const n = Page.machineNumbers(m);
-    assert.strictEqual(n.life, 0);
-    assert.deepStrictEqual(n.win, []);
+    assert.strictEqual(Page.machineNumbers(m), null);
   }
+  assert.deepStrictEqual(Page.machineNumbers({ clones: { lifetime: 0 } }), { life: 0, win: [] }, 'a real 0 from a first run still shows');
   assert.doesNotMatch(read('site.js'), /machineCount|series\(/);
 });
 
