@@ -8,7 +8,8 @@ library only, no runtime dependencies.
 | `clonometer.py` | The whole runtime: fetch, ledger merge, the numbers file, the CLI |
 | `action.yml` | The composite action: four bash steps, gate, fetch, count and publish |
 | `tests/` | pytest, fake HTTP, fake ledger, fake git |
-| `scripts/` | The hero drawing script |
+| `scripts/` | The social card page the site workflow draws |
+| `assets/readme/` | The README hero: a screenshot of the site, taken by `readmerlin hero`, and its sidecar |
 | `site/` | The project site and its tests, run with `node --test site/test/*.test.js` |
 | `.github/workflows/` | CI gates and the dogfood workflow |
 

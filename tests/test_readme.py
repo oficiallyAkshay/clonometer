@@ -7,6 +7,7 @@ markdown `[text](url)` / `![alt](url)`) and check they resolve.
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -92,20 +93,20 @@ def test_the_readme_has_no_bare_http_link() -> None:
         assert "http://" not in line, f"README has a bare http link: {line}"
 
 
-def test_the_hero_graphic_is_committed_offline() -> None:
-    svg = REPO_ROOT / "assets" / "loop.svg"
-    assert svg.is_file()
-    text = README.read_text("utf-8")
-    assert 'src="assets/loop.svg"' in text
-    body = svg.read_text("utf-8")
-    assert "http" not in body.replace("http://www.w3.org/2000/svg", "")
-    assert "@import" not in body and "<image" not in body
+def test_the_hero_is_the_committed_site_screenshot() -> None:
+    """The hero is readmerlin's capture of the site, committed with its sidecar."""
+    hero = REPO_ROOT / "assets" / "readme" / "hero.png"
+    sidecar = json.loads((hero.parent / "hero.capture.json").read_text("utf-8"))
+    assert hero.is_file()
+    assert 'src="assets/readme/hero.png"' in README.read_text("utf-8")
+    assert sidecar["site"] == "https://oficiallyakshay.github.io/clonometer/"
+    assert len(sidecar["commit"]) == 40
 
 
 def test_the_badge_rows_sit_below_the_hero_image() -> None:
-    """Both badge rows read below the loop, not above it, so the animation greets first."""
+    """Both badge rows read below the hero, not above it, so the site greets first."""
     text = README.read_text("utf-8")
-    hero_index = text.index('src="assets/loop.svg"')
+    hero_index = text.index('src="assets/readme/hero.png"')
     top_row_index = text.index("codecov.io/gh/oficiallyAkshay/clonometer")
     counts_row_index = text.index(
         "raw.githubusercontent.com/oficiallyAkshay/clonometer/badges/clones.json&query=$.badge"

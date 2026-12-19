@@ -4,7 +4,7 @@
   <b>GitHub keeps your clone count for 14 days. clonometer keeps it for good.</b>
 </p>
 
-<p align="center"><img alt="A conveyor belt of GitHub's 14-day clone window: a new day rises in on the right every two seconds, the belt slides left, the oldest day tips off the left edge, and its count travels down to a running all-time total that ticks up and pulses" src="assets/loop.svg" width="900"></p>
+<p align="center"><a href="https://oficiallyakshay.github.io/clonometer/"><img alt="The first screen of the clonometer site: a steel counter machine shows 3,109 clones in the last 14 days and 10,515 all time, above a bar of the same counts and a link to the source" src="assets/readme/hero.png" width="900"></a></p>
 
 <p align="center">
   <a href="https://codecov.io/gh/oficiallyAkshay/clonometer"><img alt="coverage" src="https://img.shields.io/codecov/c/github/oficiallyAkshay/clonometer?logo=codecov&logoColor=white"></a>
