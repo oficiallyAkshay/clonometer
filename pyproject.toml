@@ -13,7 +13,6 @@ dev = [
     "ruff==0.17.6",
     "pre-commit==4.7.0",
     "pyyaml==6.0.4",
-    "drawsvg==2.5.1",
     "deptry==0.25.1",
 ]
 
@@ -66,9 +65,6 @@ max-positional-args = 6
     "D209", # same as D205: label-shaped docstrings on small test doubles
     "C901", # a fake HTTP server naturally branches once per endpoint it serves
 ]
-"scripts/*" = [
-    "D103", # scripts/draw_loop.py's small drawing helpers are named for what they build
-]
 
 [tool.deptry]
 # The default exclude list skips "tests"; this project's dev dependencies
@@ -76,8 +72,8 @@ max-positional-args = 6
 # every other directory instead.
 exclude = ["venv", "\\.venv", "\\.direnv", "\\.git", "setup\\.py"]
 # Every package under [dependency-groups] is dev tooling: pytest and pyyaml
-# for the test suite, ruff for linting, pre-commit for CI,
-# drawsvg for the hero-image script. None of it ships at runtime. deptry
+# for the test suite, ruff for linting, pre-commit for CI. None of it
+# ships at runtime. deptry
 # treats every [dependency-groups] group as development dependencies by
 # default, so the single "dev" group here needs no extra configuration.
 
@@ -86,20 +82,20 @@ exclude = ["venv", "\\.venv", "\\.direnv", "\\.git", "setup\\.py"]
 pyyaml = "yaml"
 
 [tool.deptry.per_rule_ignores]
-# Every dev dependency here is legitimately imported from tests/ and
-# scripts/, exactly where dev tooling belongs; none of this is production
-# code, so DEP004 has nothing real to find on these three imports.
-DEP004 = ["pytest", "yaml", "drawsvg"]
+# Every dev dependency here is legitimately imported from tests/, exactly
+# where dev tooling belongs; none of this is production code, so DEP004
+# has nothing real to find on these two imports.
+DEP004 = ["pytest", "yaml"]
 
 [tool.vulture]
-paths = ["clonometer.py", "scripts", "tests"]
+paths = ["clonometer.py", "tests"]
 # 60 catches every stdlib-override false positive this repo has (do_GET,
 # log_message, redirect_request, __exit__); 80 stays above that band while
 # still catching genuine dead code.
 min_confidence = 80
 
 [tool.coverage.run]
-source = ["clonometer", "scripts"]
+source = ["clonometer"]
 branch = true
 
 [tool.coverage.report]
