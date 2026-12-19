@@ -1,0 +1,18 @@
+{
+  "badge": "0 (7d) \u2022 39 (all-time)",
+  "last7": 0,
+  "last7_short": "0",
+  "metric": "views",
+  "repo": "oficiallyAkshay/clonometer",
+  "schema": 1,
+  "since": "2026-09-03",
+  "total": 39,
+  "total_short": "39",
+  "updated": "2026-12-19",
+  "window": {
+    "count": 2,
+    "days": 14,
+    "uniques": 2
+  },
+  "window_short": "2"
+}
