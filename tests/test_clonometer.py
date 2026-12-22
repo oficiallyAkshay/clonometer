@@ -1676,3 +1676,25 @@ def test_write_uses_the_one_pair_of_file_names(tmp_path: Path) -> None:
         clonometer.numbers_name("views"),
         clonometer.ledger_name("views"),
     )
+
+
+def test_last7_ends_on_the_newest_day_the_ledger_holds(monkeypatch: pytest.MonkeyPatch) -> None:
+    """GitHub has no row for the run's own day, so the 7 days end yesterday."""
+    counts = {f"2026-09-{d:02d}": d for d in range(1, 17)}
+    monkeypatch.setattr(
+        clonometer,
+        "read_ledger",
+        lambda *_a, **_k: ledger({day: {"count": c, "uniques": 1} for day, c in counts.items()}),
+    )
+    monkeypatch.setattr(
+        clonometer,
+        "fetch_traffic",
+        lambda *_a, **_k: traffic_payload("clones", [("2026-09-16", 16, 1)]),
+    )
+    args = clonometer.argparse.Namespace(
+        repo=REPO, metrics="clones", branch="b", gist=None, allow_restart=False,
+    )
+    results, _ = clonometer._compute(args, "tok", "https://api.github.com", TODAY)
+    document, _ledger = results[0]
+    assert document["last7"] == sum(range(10, 17))
+    assert document["updated"] == TODAY
