@@ -1692,7 +1692,11 @@ def test_last7_ends_on_the_newest_day_the_ledger_holds(monkeypatch: pytest.Monke
         lambda *_a, **_k: traffic_payload("clones", [("2026-09-16", 16, 1)]),
     )
     args = clonometer.argparse.Namespace(
-        repo=REPO, metrics="clones", branch="b", gist=None, allow_restart=False,
+        repo=REPO,
+        metrics="clones",
+        branch="b",
+        gist=None,
+        allow_restart=False,
     )
     results, _ = clonometer._compute(args, "tok", "https://api.github.com", TODAY)
     document, _ledger = results[0]
