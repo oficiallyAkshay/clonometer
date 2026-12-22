@@ -857,7 +857,16 @@ def _compute(
             window_count=window_count,
             window_uniques=window_uniques,
             total=new_total,
-            last7=recent(merged, today, 7),
+            # GitHub never has a row for the run's own day, so the 7 days end
+            # on the newest day the ledger holds (yesterday when it is empty).
+            last7=recent(
+                merged,
+                max(
+                    merged["days"],
+                    default=(date.fromisoformat(today) - timedelta(days=1)).isoformat(),
+                ),
+                7,
+            ),
         )
         results.append((numbers_doc, merged))
     return results, [note for note in notes if note]
