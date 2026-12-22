@@ -169,6 +169,7 @@ Gist: with --gist, write mode PATCHes the numbers files, never the ledgers, into
 | dependency review | `dependency-review`, on pull requests | no, comments on the pull request when it finds a known-vulnerable package |
 | codeql | push, pull request and weekly | no, results in the Security tab |
 | scorecard | push to main and weekly | no |
+| readme check (`readme-check.yml`; fails when the README screenshot is older than the site) | `readmerlin`, on every pull request, on push to main and weekly | no, only `ci` is required |
 | dependabot auto-merge | pull requests from Dependabot | no, it only arms auto-merge; the checks above still gate the merge itself |
 
 ## Test plan a change must satisfy
@@ -177,7 +178,7 @@ Gist: with --gist, write mode PATCHes the numbers files, never the ledgers, into
 | --- | --- |
 | `clonometer.py` | The merge rule, the totals, the guard and both CLI modes are covered by a test that fails without the change |
 | `action.yml` | The end-to-end test still runs the script step against a fake API and a throwaway bare repository, and the branch holds exactly one commit afterward |
-| Docs | Every URL and relative link the README and this file name resolves |
+| Docs | Every relative link the README and this file name resolves |
 
 ## Git
 
