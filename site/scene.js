@@ -554,6 +554,8 @@ void main(){
   // at most 60 draws a second: a frame before its turn gets -1 and is skipped, and its time goes into the next drawn
   // frame's step; a drawn frame gets the time of its next turn, counted from now once it has fallen a whole step behind
   var STEP = 1000 / 60;
+  // where the camera rests: span is the frame width at the target, wide enough on a phone for both ends of the housing and pipe
+  function homeCam(portrait) { return portrait ? { tx: -0.15, ty: -0.25, span: 10.6, yaw: 0.08, pit: 0.15 } : { tx: 0.1, ty: -0.6, span: 17.8, yaw: 0.08, pit: 0.15 }; }
   function turn(next, now) { return now < next - 3 ? -1 : (now - next < STEP ? next : now) + STEP; }
 
   /* ---------------- gl plumbing ---------------- */
@@ -696,7 +698,7 @@ void main(){
     /* ---------- exploring: drag orbits, wheel zooms, shift or right drag pans, double click resets ---------- */
     var cur = null, tg = null, touched = false;
     var clamp = function (v, a, b) { return Math.min(b, Math.max(a, v)); };
-    function baseCam() { return portrait() ? { tx: -0.15, ty: -0.25, span: 8.1, yaw: 0.08, pit: 0.15 } : { tx: 0.1, ty: -0.6, span: 17.8, yaw: 0.08, pit: 0.15 }; }
+    function baseCam() { return homeCam(portrait()); }
     function resetCam() { tg = baseCam(); touched = false; S.invalidate(); }
     function limit() { tg.yaw = clamp(tg.yaw, -1.17, 1.17); tg.pit = clamp(tg.pit, -0.08, 1.05); tg.span = clamp(tg.span, 5, 19); tg.tx = clamp(tg.tx, -2.5, 2.5); tg.ty = clamp(tg.ty, -1.2, 1.8); touched = true; S.invalidate(); }
     function pan(dx, dy) { var k = tg.span / S.cssW; tg.tx -= Math.cos(tg.yaw) * dx * k; tg.ty += dy * k; limit(); }
@@ -746,5 +748,5 @@ void main(){
     return S;
   }
 
-  window.Scene = { create: create, source: FS, turn: turn };
+  window.Scene = { create: create, source: FS, turn: turn, homeCam: homeCam };
 })();
