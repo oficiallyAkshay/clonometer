@@ -11,3 +11,4 @@ htmlcov/
 .claude/settings.local.json
 .DS_Store
 site/metrics.json
+.proof/
