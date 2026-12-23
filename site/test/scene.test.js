@@ -35,3 +35,33 @@ test('after a pause the next frame draws at once, with no burst to catch up', ()
   assert.ok(after > 9000);
   assert.strictEqual(turn(after, 9005), -1);
 });
+
+// projects a scene point through the resting camera the way the shader does and gives its horizontal place on screen, -1 left edge to 1 right edge
+function screenX(cam, asp, p) {
+  const th = Number(/TH=([\d.]+)/.exec(global.window.Scene.source)[1]);
+  const dist = cam.span / (2 * th * asp), t = [cam.tx, cam.ty, 0];
+  const ro = [t[0] + dist * Math.sin(cam.yaw) * Math.cos(cam.pit), t[1] + dist * Math.sin(cam.pit), t[2] + dist * Math.cos(cam.yaw) * Math.cos(cam.pit)];
+  const fw = t.map((v, i) => v - ro[i]), n = Math.hypot(...fw);
+  const rt = [-fw[2] / n, 0, fw[0] / n], m = Math.hypot(...rt);
+  const v = p.map((c, i) => c - ro[i]);
+  const along = (v[0] * fw[0] + v[1] * fw[1] + v[2] * fw[2]) / n, across = (v[0] * rt[0] + v[2] * rt[2]) / m;
+  return across / along / (asp * th);
+}
+
+test('on a phone the resting camera shows both ends of the housing and the pipe', () => {
+  const { PIPE } = global.window.Geometry;
+  const cam = global.window.Scene.homeCam(true);
+  const ends = [
+    [-4, 1.95, 0], [-4, -1.95, 0], [4, 1.95, 0], [4, -1.95, 0],    // the housing's front corners
+    [PIPE.riserX - PIPE.tubeR, 0, PIPE.z + PIPE.tubeR],             // the riser on the left
+    [PIPE.riserX - PIPE.tubeR, PIPE.bendCY, PIPE.z + PIPE.tubeR],
+    [4.74, PIPE.runY, PIPE.z + PIPE.tubeR]                          // the taped blind end on the right
+  ];
+  // 390x844 with the bar below the canvas, and the widest frame still read as portrait
+  for (const asp of [390 / 540, 0.89]) {
+    for (const p of ends) {
+      const x = screenX(cam, asp, p);
+      assert.ok(Math.abs(x) < 0.98, 'point ' + p + ' sits at ' + x.toFixed(3) + ' of the half width at aspect ' + asp.toFixed(2));
+    }
+  }
+});
