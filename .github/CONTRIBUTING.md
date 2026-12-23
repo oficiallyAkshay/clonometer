@@ -161,6 +161,7 @@ Gist: with --gist, write mode PATCHes the numbers files, never the ledgers, into
 | --- | --- | --- |
 | pre-commit hooks (ruff, every rule set; actionlint; zizmor; vulture; deptry; no em dash) and pinact | `checks` | yes |
 | secrets scan over the whole history (gitleaks, not a pre-commit hook here since it needs history a hook never sees) | `checks` | yes |
+| leak guard (Spillproof, new commits only, general rules) | `checks` | yes |
 | pytest with coverage | `test`, on 3.11, 3.12 and 3.14 | yes |
 | site tests (`node --test site/test/*.test.js`) | `site-tests` | yes |
 | coverage upload | `test`, on 3.14 only | no |
