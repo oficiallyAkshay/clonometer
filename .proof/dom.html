@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<title>clonometer social preview card</title>
+<!-- The site workflow screenshots this page at 1200x630 into site/social-preview.png,
+     with ?n= set to the global clone count from site/metrics.json. Served from the
+     repository root: the frame draws the live site's machine, still, from the same
+     site/metrics.json, so the reels and the screen show that day's counts. The card
+     hides the site's bar inside the frame and lets the machine fill it. -->
+<style>
+@font-face{font-family:Archivo;src:url(../site/fonts/archivo-latin-wght-normal.woff2) format("woff2");font-weight:100 900}
+*{margin:0;box-sizing:border-box}
+html,body{width:1200px;height:630px;overflow:hidden}
+body{background:#8a8782;font-family:Archivo,sans-serif;position:relative}
+iframe{position:absolute;left:0;top:0;width:1200px;height:630px;border:0}
+.b{position:absolute;left:40px;top:28px;display:flex;align-items:center;gap:14px;font-weight:800;font-size:34px;letter-spacing:-.02em;color:#0d1114}
+.b svg{display:block;border-radius:3px}
+.n{position:absolute;left:40px;top:519px;font-weight:800;font-size:51px;line-height:1;letter-spacing:-.01em;color:#16181a;font-variant-numeric:tabular-nums}
+.l{position:absolute;left:41px;top:581px;font-weight:600;font-size:12px;letter-spacing:.065em;text-transform:uppercase;color:#16181a}
+</style>
+</head><body data-scene="on"><iframe id="scene" src="../site/index.html?still" title="the clonometer machine" scrolling="no"></iframe>
+<div class="b"><svg viewBox="0 0 24 24" width="46" height="46" aria-hidden="true"><rect width="24" height="24" rx="2" fill="#0f1418"></rect><g fill="#e9edf0"><rect x="4.6" y="4.5" width="2.6" height="15"></rect><rect x="8.8" y="4.5" width="2.6" height="15"></rect><rect x="13" y="4.5" width="2.6" height="15"></rect><rect x="17.2" y="4.5" width="2.6" height="15"></rect></g><path d="M2.5 17.8 21.5 6.2" stroke="#c8ff1f" stroke-width="2.6" fill="none"></path></svg>clonometer</div>
+<div class="n" id="n">81,442</div>
+<div class="l">Globally tracked clones</div>
+<script>
+var n = Number(new URLSearchParams(location.search).get('n'));
+document.getElementById('n').textContent = n > 0 ? Math.round(n).toLocaleString('en-US') : '';
+var f = document.getElementById('scene');
+f.addEventListener('load', function () {
+  var st = f.contentDocument.createElement('style');
+  st.textContent = '.bar{display:none}#gl{height:100%!important}';
+  f.contentDocument.head.appendChild(st);
+});
+// the workflow reads this mark from the dumped page: only "on" means the frame drew the machine
+setInterval(function () {
+  var c = (f.contentDocument && f.contentDocument.documentElement.className) || '';
+  document.body.setAttribute('data-scene', /\bglon\b/.test(c) ? 'on' : /\bnogl\b/.test(c) ? 'off' : 'wait');
+}, 100);
+</script>
+</body></html>
