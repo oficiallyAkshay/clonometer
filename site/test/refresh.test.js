@@ -13,8 +13,8 @@ function world(over) {
     [`${API}repos/${OWNER}/${REPO}`]: { stargazers_count: 4, forks_count: 1, subscribers_count: 2, open_issues_count: 5 },
     [`${API}users/${OWNER}/repos?type=owner&per_page=100`]: [{ name: REPO }, { name: 'one' }, { name: 'two' }, { name: 'plain' }],
     [`${API}rate_limit`]: { resources: { code_search: { remaining: 10 } } },
-    [SEARCH()]: { items: [{ repository: { full_name: `${OWNER}/${REPO}` } }, { repository: { full_name: 'NeelM0906/Mference' } }, { repository: { full_name: 'NeelM0906/Mference' } }] },
-    [RAW('Mference', 'NeelM0906')]: { total: 40, window: { count: 9 } },
+    [SEARCH()]: { items: [{ repository: { full_name: `${OWNER}/${REPO}` } }, { repository: { full_name: 'stranger/Elsewhere' } }, { repository: { full_name: 'stranger/Elsewhere' } }] },
+    [RAW('Elsewhere', 'stranger')]: { total: 40, window: { count: 9 } },
     [RAW(REPO)]: { total: 2853, window: { count: 527 } },
     [RAW('one')]: { total: 100, window: { count: 3 } },
     [RAW('two')]: { total: 11, window: { count: 0 } },
@@ -51,12 +51,12 @@ test('a repository on another account that runs clonometer is found by search an
   const w = world();
   const m = await build(w.get, NOW, {});
   assert.ok(m.totalCounted.clones >= 40);
-  assert.strictEqual(w.asked.filter((u) => u === RAW('Mference', 'NeelM0906')).length, 1);
+  assert.strictEqual(w.asked.filter((u) => u === RAW('Elsewhere', 'stranger')).length, 1);
 });
 
 test('search pages are followed until a short page', async () => {
   const full = Array.from({ length: 100 }, (_, i) => ({ repository: { full_name: `x/r${i}` } }));
-  const w = world({ [SEARCH(1)]: { items: full }, [SEARCH(2)]: { items: [{ repository: { full_name: 'NeelM0906/Mference' } }] } });
+  const w = world({ [SEARCH(1)]: { items: full }, [SEARCH(2)]: { items: [{ repository: { full_name: 'stranger/Elsewhere' } }] } });
   const get = async (u) => (u.includes('/contents/') && u.includes('/x/') ? null : w.get(u));
   const m = await build(get, NOW, {});
   assert.strictEqual(m.totalCounted.repos, 4);
@@ -77,9 +77,9 @@ test('repositories tracked last time are still counted when the search finds not
   const get = async (u) => { if (u.includes('/search/code')) throw new Error('answered 429'); return w.get(u); };
   const warn = console.warn; console.warn = () => {};
   try {
-    const m = await build(get, NOW, { tracked: ['NeelM0906/Mference', 'bad name'] });
+    const m = await build(get, NOW, { tracked: ['stranger/Elsewhere', 'bad name'] });
     assert.strictEqual(m.totalCounted.clones, 2853 + 100 + 11 + 40);
-    assert.deepStrictEqual(m.tracked.slice().sort(), [`${OWNER}/${REPO}`, `${OWNER}/one`, `${OWNER}/two`, 'NeelM0906/Mference'].sort());
+    assert.deepStrictEqual(m.tracked.slice().sort(), [`${OWNER}/${REPO}`, `${OWNER}/one`, `${OWNER}/two`, 'stranger/Elsewhere'].sort());
   } finally { console.warn = warn; }
 });
 
@@ -152,7 +152,7 @@ async function runMain(special) {
   } finally { global.fetch = realFetch; console.warn = warn; fs.rmSync(dir, { recursive: true, force: true }); }
 }
 const answer = (status, headers = {}, json) => ({ status, ok: status < 300, headers: { get: (k) => headers[k] ?? null }, json: json || (async () => ({})) });
-const STRANGER = RAW('Mference', 'NeelM0906');
+const STRANGER = RAW('Elsewhere', 'stranger');
 
 test('another person\'s repository that redirects, refuses the read or holds a bad file is skipped and named', async () => {
   const cases = {
@@ -163,7 +163,7 @@ test('another person\'s repository that redirects, refuses the read or holds a b
   for (const [name, res] of Object.entries(cases)) {
     const { written, warned } = await runMain({ [STRANGER]: res });
     assert.strictEqual(written.totalCounted.clones, 2853 + 100 + 11, name);
-    assert.ok(warned.some((m) => m.includes('skipped NeelM0906/Mference')), name);
+    assert.ok(warned.some((m) => m.includes('skipped stranger/Elsewhere')), name);
   }
 });
 
