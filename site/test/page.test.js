@@ -44,11 +44,11 @@ test('with no data file the machine shows no count at all, never a made-up one',
   assert.doesNotMatch(read('site.js'), /machineCount|series\(/);
 });
 
-test('an upright phone shows the counts in two columns, with the badge on its own row', () => {
-  const rule = read('style.css').match(/@media \(max-width:600px\)\{(.*)\}\s*$/m);
-  assert.ok(rule, 'a rule for screens up to 600 px wide');
+test('up to 820 px the counts sit in one two-column grid, so no count wraps alone onto its own row', () => {
+  const rule = read('style.css').match(/@media \(max-width:820px\)\{(\.stats\{.*)\}\s*$/m);
+  assert.ok(rule, 'a one-line rule for the counts on screens up to 820 px wide');
   assert.match(rule[1], /\.stats\{[^}]*display:grid[^}]*grid-template-columns:auto auto/);
-  assert.match(rule[1], /\.stats #liBadge\{[^}]*grid-column:1\/-1/);
+  assert.doesNotMatch(read('style.css'), /max-width:600px/, 'a second, narrower grid rule');
 });
 
 test('a sideways phone gets one short footer: the stack line goes, the statement stays on one line, the counts sit in two columns', () => {
@@ -78,23 +78,15 @@ test('stars and watchers show only from 10 stars, clones always', () => {
   assert.strictEqual(Page.showStars(null), false);
 });
 
-test('the page shows the live badge of this repository, read from its own data file', () => {
-  const html = read('index.html');
-  const img = html.match(/<img class="badge"[^>]*>/);
-  assert.ok(img, 'no badge image');
-  assert.match(img[0], /src="https:\/\/img\.shields\.io\/badge\/dynamic\/json\?url=https:\/\/raw\.githubusercontent\.com\/oficiallyAkshay\/clonometer\/badges\/clones\.json&amp;query=\$\.badge/);
-  assert.match(img[0], /height="20"/);
-  assert.match(html, /<li id="liBadge"><img class="badge"/);
-});
-
-test('the footer holds both clone counts as text from the data file, and a failed badge image is hidden', () => {
+test('the footer counts row holds each clone count once, as text, with no badge beside it', () => {
   const html = read('index.html'), js = read('site.js');
-  assert.match(html, /<li [^\n]*hidden[^\n]*<span class="key">Clones, 14 days<\/span><b data-k="last14d"><\/b><\/li>/);
-  assert.match(html, /<li [^\n]*hidden[^\n]*<span class="key">Clones, all time<\/span><b data-k="lifetime"><\/b><\/li>/);
+  const row = html.match(/<ul class="stats" id="metrics">([\s\S]*?)<\/ul>/)[1];
+  assert.doesNotMatch(row, /liBadge|<img/, 'a badge image is back in the counts row');
+  assert.doesNotMatch(js, /liBadge|badge/, 'site.js still reaches for a badge');
+  assert.match(row, /<li [^\n]*hidden[^\n]*<span class="key">Clones, 14 days<\/span><b data-k="last14d"><\/b><\/li>/);
+  assert.match(row, /<li [^\n]*hidden[^\n]*<span class="key">Clones, all time<\/span><b data-k="lifetime"><\/b><\/li>/);
   assert.match(js, /put\('last14d', m\.clones && m\.clones\.last14d\)/);
   assert.match(js, /put\('lifetime', m\.clones && m\.clones\.lifetime\)/);
-  assert.match(js, /badge\.addEventListener\('error'/);
-  assert.match(js, /badge\.complete && !badge\.naturalWidth/);
 });
 
 function fakes() {

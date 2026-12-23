@@ -47,8 +47,6 @@ h1{max-width:none}
 .stats li[data-tip]::after{content:attr(data-tip);position:absolute;left:0;bottom:calc(100% + 6px);width:max-content;max-width:min(260px,calc(100vw - 2 * var(--gut)));background:var(--ink);color:var(--paper);border-radius:3px;padding:8px 10px;font:500 13px/1.35 var(--sans);white-space:normal;opacity:0;visibility:hidden;transform:translateY(3px);transition:opacity .12s,transform .12s,visibility .12s;pointer-events:none;z-index:30}
 .stats li[data-tip]:hover::after,.stats li[data-tip]:focus-visible::after{opacity:1;visibility:visible;transform:none}
 .stats li:nth-last-child(-n+2)[data-tip]::after{left:auto;right:0}
-.stats #liBadge{min-height:44px}
-.stats #liNone{white-space:nowrap}
 
 /* loading state: one calm panel that stays put; the canvas fades in over it and it fades out, nothing else appears */
 .load{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:14px;transition:opacity .5s}
@@ -59,7 +57,6 @@ h1{max-width:none}
 .nogl .lbar{display:none}
 .ltxt{font:500 var(--t1)/1.4 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
 @keyframes lsweep{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
-.badge{display:block;height:20px;width:auto}
 
 @media (max-width:820px){
   h1{font-size:var(--t3);line-height:1.15}
@@ -98,8 +95,8 @@ h1{max-width:none}
 .intro .tech{justify-self:end;text-align:right;font-size:var(--t1);letter-spacing:.06em;text-transform:uppercase;color:#3a3732;font-weight:500}
 .bar{padding-bottom:max(10px,env(safe-area-inset-bottom))}
 @media (max-width:820px){.intro{grid-template-columns:1fr;justify-items:start}.intro .sub{justify-self:start;text-align:left}.intro .tech{justify-self:start;text-align:left}}
-/* a phone held upright: the counts sit in two columns, the badge on its own row below them */
-@media (max-width:600px){.stats{display:grid;grid-template-columns:auto auto;justify-content:start;gap:6px 24px}.stats #liBadge{grid-column:1/-1;order:1}}
+/* a tablet or a phone held upright: the counts sit in one two-column grid, so none wraps alone onto its own row */
+@media (max-width:820px){.stats{display:grid;grid-template-columns:auto auto;justify-content:start;gap:6px 24px}}
 /* a phone held sideways: one short footer, the brand and statement on one line, then the counts in two columns beside the button */
 @media (max-height:500px) and (min-width:601px){
   .bar{padding:6px var(--gut) max(6px,env(safe-area-inset-bottom));gap:4px 16px;flex-wrap:wrap}
@@ -107,7 +104,7 @@ h1{max-width:none}
   .intro .brand .mark{width:24px;height:24px}
   .intro .brand .wm{font-size:var(--t2)}
   .intro .sub{justify-self:start;text-align:left;font-size:var(--t1);white-space:nowrap}
-  .intro .tech,.stats #liBadge{display:none}
+  .intro .tech{display:none}
   .stats{display:grid;grid-template-columns:auto auto;justify-content:start;gap:2px 24px}
   .stats li{flex-direction:row;align-items:baseline;justify-content:flex-start;gap:8px;min-height:20px}
 }
