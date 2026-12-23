@@ -21,7 +21,8 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # The card's machine renders in software WebGL, about a minute or more.
+    timeout-minutes: 15
     permissions:
       contents: read
       pages: write
@@ -50,12 +51,15 @@ jobs:
           const day = new Date().toISOString().slice(0, 10);
           if (m.updated !== day || !(m.clones.lifetime > 0) || !(m.totalCounted.clones > 0))
           { console.error('site/metrics.json is stale or empty: ' + JSON.stringify(m)); process.exit(1); }"
-      # Redraws the social preview with the global clone count from the file
-      # just refreshed: Chrome (on the runner image) screenshots
-      # scripts/social-card.html over the committed background. A draw that
-      # fails or is not a 1200x630 PNG leaves the committed image in place,
-      # so the deploy still goes out with fresh numbers on the page, and the
-      # last step then turns the run red.
+      # Redraws the social preview from the file just refreshed: Chrome (on
+      # the runner image) screenshots scripts/social-card.html, which holds
+      # the global clone count and frames the live machine, still, so its
+      # reels and screen show the same day's numbers as site/metrics.json.
+      # The runner has no GPU, so WebGL runs on SwiftShader. The dumped page
+      # must say the machine drew; a draw that fails, shows no machine or is
+      # not a 1200x630 PNG leaves the committed image in place, so the deploy
+      # still goes out with fresh numbers on the page, and the last step then
+      # turns the run red.
       - name: draw the social preview
         id: preview
         continue-on-error: true
@@ -65,9 +69,11 @@ jobs:
           server=$!
           sleep 1
           google-chrome --headless=new --no-sandbox --hide-scrollbars --window-size=1200,630 \
-            --virtual-time-budget=5000 --screenshot="$RUNNER_TEMP/card.png" \
-            "http://127.0.0.1:8123/scripts/social-card.html?n=$n"
+            --use-angle=swiftshader --enable-unsafe-swiftshader \
+            --virtual-time-budget=5000 --screenshot="$RUNNER_TEMP/card.png" --dump-dom \
+            "http://127.0.0.1:8123/scripts/social-card.html?n=$n" > "$RUNNER_TEMP/card.html"
           kill "$server"
+          grep -q 'data-scene="on"' "$RUNNER_TEMP/card.html"
           file "$RUNNER_TEMP/card.png" | grep -q 'PNG image data, 1200 x 630'
           mv "$RUNNER_TEMP/card.png" site/social-preview.png
           echo "social preview drawn with $n clones"
