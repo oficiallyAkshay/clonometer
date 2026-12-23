@@ -38,13 +38,16 @@ async function load(fetchResult) {
   return { get, calls };
 }
 
-test('the footer holds one plain line for counts that could not load, hidden until then', () => {
-  assert.match(read('index.html'), /<li id="liNone" hidden>Counts could not load<\/li>/);
+test('the page says the counts could not load in one place only, the centre panel', () => {
+  assert.doesNotMatch(read('index.html'), /liNone|could not load/i);
+  assert.strictEqual(read('site.js').match(/Counts could not load/g).length, 1);
 });
 
-test('a blocked data file shows the footer line and builds no machine with a made-up 0', async () => {
+const COUNTS = ['stars', 'forks', 'watchers', 'last14d', 'lifetime', 'totalCounted', 'repos'];
+
+test('a blocked data file shows the message in the centre, no count in the footer, and builds no machine with a made-up 0', async () => {
   const { get, calls } = await load(Promise.reject(new Error('blocked')));
-  assert.strictEqual(get('#liNone').hidden, false, 'the footer line stays hidden');
+  for (const k of COUNTS) assert.strictEqual(get('[data-k="' + k + '"] li').hidden, true, k + ' shows in the footer');
   assert.deepStrictEqual(calls, [], 'the machine was built and its wheels set');
   assert.strictEqual(get('#ltxt').textContent, 'Counts could not load');
   assert.strictEqual(get('#vLife').textContent, '');
@@ -54,17 +57,17 @@ test('a blocked data file shows the footer line and builds no machine with a mad
 test('a data file that answers with an error, or holds no all-time count, is treated as a blocked one', async () => {
   for (const r of [{ ok: false }, { ok: true, json: () => Promise.resolve({ clones: {} }) }]) {
     const { get, calls } = await load(Promise.resolve(r));
-    assert.strictEqual(get('#liNone').hidden, false);
+    assert.strictEqual(get('#ltxt').textContent, 'Counts could not load');
     assert.deepStrictEqual(calls, []);
   }
 });
 
-test('a real data file still shows the real counts on the wheels and in the footer, and no error line', async () => {
+test('a real data file still shows the real counts on the wheels and in the footer, and no error message', async () => {
   const m = { clones: { lifetime: 8468, last14d: 2342 } };
   const { get, calls } = await load(Promise.resolve({ ok: true, json: () => Promise.resolve(m) }));
   assert.deepStrictEqual(calls, [['create'], ['setDigits', '0008468']]);
   assert.strictEqual(get('[data-k="lifetime"]').textContent, '8,468');
   assert.strictEqual(get('[data-k="lifetime"] li').hidden, false);
-  assert.strictEqual(get('#liNone').hidden, true);
+  assert.notStrictEqual(get('#ltxt').textContent, 'Counts could not load');
   assert.strictEqual(get('#vLife').textContent, '8,468');
 });
