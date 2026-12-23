@@ -1,0 +1,42 @@
+"""The social card draws the live machine at publish time, never a saved picture."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import yaml
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+CARD = (REPO_ROOT / "scripts" / "social-card.html").read_text(encoding="utf-8")
+# the page itself, without its comment (which names the PNG the workflow writes)
+PAGE = re.sub(r"<!--.*?-->", "", CARD, flags=re.DOTALL)
+
+
+def _draw_step() -> str:
+    workflow = yaml.safe_load((REPO_ROOT / ".github" / "workflows" / "site.yml").read_text())
+    steps = workflow["jobs"]["deploy"]["steps"]
+    return next(s["run"] for s in steps if s.get("name") == "draw the social preview")
+
+
+def test_the_frozen_background_picture_is_gone() -> None:
+    assert not (REPO_ROOT / "assets" / "social-preview-bg.png").exists()
+
+
+def test_the_card_names_no_image_file() -> None:
+    assert not re.search(r"\.(png|jpe?g|webp|avif|gif)\b", PAGE, re.IGNORECASE)
+    urls = re.findall(r"url\(([^)]*)\)", PAGE)
+    assert urls == ["../site/fonts/archivo-latin-wght-normal.woff2"]
+
+
+def test_the_card_frames_the_live_site_still_with_its_bar_hidden() -> None:
+    assert '<iframe id="scene" src="../site/index.html?still"' in CARD
+    assert ".bar{display:none}" in CARD
+
+
+def test_the_draw_runs_software_webgl_and_refuses_a_card_with_no_machine() -> None:
+    run = _draw_step()
+    assert "--enable-unsafe-swiftshader" in run
+    assert "scripts/social-card.html?n=$n" in run
+    assert "grep -q 'data-scene=\"on\"'" in run
+    assert "data-scene" in CARD
