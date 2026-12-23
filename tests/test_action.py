@@ -856,6 +856,20 @@ def test_both_steps_write_the_numbers_to_the_run_summary(
     assert TOKEN not in text
 
 
+def test_the_run_summary_prints_the_14_day_count_with_a_thousands_separator(
+    tmp_path: Path, bare_repo: Path, fake_github
+) -> None:
+    state, _ = fake_github
+    summary = tmp_path / "summary.md"
+    env = _first_run(tmp_path, bare_repo, fake_github, GITHUB_STEP_SUMMARY=str(summary))
+    state.set_traffic("clones", 2787, 900, [("2026-09-16", 1500, 500), ("2026-09-17", 1287, 400)])
+    assert _run_step("count", env, tmp_path).returncode == 0
+    row = next(
+        line for line in summary.read_text(encoding="utf-8").splitlines() if "| clones |" in line
+    )
+    assert row.split(" | ")[2] == "2,787"
+
+
 def test_the_run_summary_ignores_a_module_planted_in_the_working_folder(
     tmp_path: Path, bare_repo: Path, fake_github
 ) -> None:

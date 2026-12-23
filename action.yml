@@ -231,7 +231,7 @@ runs:
         for metric in sorted(clonometer.parse_metrics(sys.argv[3])):
             path = out / clonometer.numbers_name(metric)
             doc = json.loads(path.read_text(encoding="utf-8"))
-            print(f"| {doc['metric']} | {doc['badge']} | {doc['window']['count']} | {doc['since']} |")
+            print(f"| {doc['metric']} | {doc['badge']} | {doc['window']['count']:,} | {doc['since']} |")
         PY
           if [ -n "${CLONOMETER_GIST:-}" ] && [ ! -e "${mirror_failed}" ]; then
             echo "" >> "${GITHUB_STEP_SUMMARY}"
