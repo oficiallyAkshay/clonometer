@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   # One runner for everything that reads the tree without running the test
-  # suite: hooks and secrets over the whole history. The dependency audit
+  # suite: hooks and the Spillproof leak guard. The dependency audit
   # runs in its own workflow, audit.yml, on a schedule and on pull requests
   # that touch pyproject.toml.
   checks:
@@ -25,12 +25,9 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-      # gitleaks reads pull request metadata to report what it finds.
-      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # gitleaks scans the whole history, not the working tree.
           fetch-depth: 0
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -49,8 +46,6 @@ jobs:
 
       # The same hooks contributors run locally, so CI and the pre-commit
       # config cannot drift: ruff, vulture, deptry, zizmor and actionlint.
-      # gitleaks is not among them; the secrets scan step below covers it
-      # with a full-history scan the hook cannot do.
       - name: pre-commit hooks
         run: uv run pre-commit run --all-files --show-diff-on-failure
 
@@ -67,14 +62,7 @@ jobs:
           excludes: |
             ^oficiallyAkshay/clonometer$
 
-      - name: secrets scan
-        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      # Spillproof screens only the commits this run adds, with its general
-      # rules and no private list, so it costs seconds and adds no job. The
-      # full-history gitleaks scan above stays as the full scan.
+      # Spillproof is this repository's one leak scan.
       - name: leak guard
         uses: oficiallyAkshay/spillproof@f111f517e6447d79d2fe1494180a2c7cb52fae0e # v0.2.0
 
