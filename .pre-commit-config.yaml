@@ -1,9 +1,7 @@
 # The same hooks CI runs, run there through pre-commit like these. Ruff and
 # deptry run the project venv's copy through uv, so pyproject.toml holds their
 # only version; actionlint, zizmor and vulture are standalone tools pre-commit
-# installs on its own. gitleaks is not here: it needs the whole git
-# history to find a secret that was ever committed, not just the working
-# tree pre-commit hands a hook, so it runs as its own step in ci.yml instead.
+# installs on its own.
 repos:
   - repo: https://github.com/rhysd/actionlint
     rev: v1.7.12
