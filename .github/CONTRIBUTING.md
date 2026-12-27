@@ -159,14 +159,14 @@ Gist: with --gist, write mode PATCHes the numbers files, never the ledgers, into
 
 | Check | Runs on | Blocks merge |
 | --- | --- | --- |
-| pre-commit hooks (ruff, every rule set; actionlint; zizmor; vulture; deptry; no em dash) and pinact | `checks` | yes |
-| leak guard (Spillproof, the one leak scan) | `checks` | yes |
+| pre-commit hooks (ruff, every rule set; vulture; deptry; no em dash) and pinact | `checks` | yes |
+| `zizmor`, `actionlint`, `spillproof` (the one leak scan), `osv-scanner` (only a hole the pull request adds) and `lychee` (links between the repository's own files) | `repo-checks`, one step each, every pull request | yes |
+| `lychee-outside` (links to other sites) and `jscpd` (copies, new ones listed first in the run summary) | `repo-checks` | no, they only warn |
 | pytest with coverage | `test`, on 3.11, 3.12 and 3.14 | yes |
 | site tests (`node --test site/test/*.test.js`) | `site-tests` | yes |
 | coverage upload | `test`, on 3.14 only | no |
 | gate | `ci` | yes |
 | dependency audit | `audit`, weekly and on a pull request touching `pyproject.toml` | no |
-| dependency review | `dependency-review`, on pull requests | no, comments on the pull request when it finds a known-vulnerable package |
 | codeql | push, pull request and weekly | no, results in the Security tab |
 | scorecard | push to main and weekly | no |
 | readme check (`readme-check.yml`; fails when the README screenshot is older than the site) | `readmerlin`, on every pull request, on push to main and weekly | no, only `ci` is required |

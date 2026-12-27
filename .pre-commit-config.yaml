@@ -1,18 +1,8 @@
 # The same hooks CI runs, run there through pre-commit like these. Ruff and
 # deptry run the project venv's copy through uv, so pyproject.toml holds their
-# only version; actionlint, zizmor and vulture are standalone tools pre-commit
-# installs on its own.
+# only version; vulture is a standalone tool pre-commit installs on its own.
+# actionlint and zizmor run in repo-checks.yml, pinned in .github/repo-checks.
 repos:
-  - repo: https://github.com/rhysd/actionlint
-    rev: v1.7.12
-    hooks:
-      - id: actionlint
-
-  - repo: https://github.com/zizmorcore/zizmor-pre-commit
-    rev: v1.33.1
-    hooks:
-      - id: zizmor
-
   - repo: https://github.com/jendrikseipp/vulture
     rev: v2.16
     hooks:

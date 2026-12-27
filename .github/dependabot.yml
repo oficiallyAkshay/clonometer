@@ -41,3 +41,27 @@ updates:
     groups:
       hooks:
         patterns: ["*"]
+
+  # The tool images that repo-checks.yml runs, pinned in one Dockerfile.
+  - package-ecosystem: "docker"
+    directory: "/.github/repo-checks"
+    schedule:
+      interval: "weekly"
+    # A week to let a bad release surface before it reaches this repository.
+    cooldown:
+      default-days: 7
+    groups:
+      tools:
+        patterns: ["*"]
+
+  # The jscpd copy detector that repo-checks.yml runs.
+  - package-ecosystem: "npm"
+    directory: "/.github/repo-checks"
+    schedule:
+      interval: "weekly"
+    # A week to let a bad release surface before it reaches this repository.
+    cooldown:
+      default-days: 7
+    groups:
+      tools:
+        patterns: ["*"]

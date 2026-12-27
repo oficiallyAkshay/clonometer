@@ -1,0 +1,8 @@
+{
+  "name": "repo-checks",
+  "private": true,
+  "description": "Pins the jscpd copy detector that repo-checks.yml runs. Dependabot raises it.",
+  "devDependencies": {
+    "jscpd": "5.4.4"
+  }
+}
