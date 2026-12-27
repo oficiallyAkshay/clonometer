@@ -259,8 +259,12 @@ runs:
 
         # A force push over the repository's default branch would erase its
         # history. Nothing a badge is worth, so refuse before touching anything.
-        default="$(git_auth ls-remote --symref "${CLONOMETER_REMOTE}" HEAD 2>/dev/null \
-          | sed -n 's|^ref: refs/heads/\(.*\)[[:space:]]HEAD$|\1|p' || true)"
+        if ! head_ref="$(git_auth ls-remote --symref "${CLONOMETER_REMOTE}" HEAD)"; then
+          echo "could not read the repository's default branch, so nothing was pushed; run again" >&2
+          exit 1
+        fi
+        default="$(printf '%s\n' "${head_ref}" \
+          | sed -n 's|^ref: refs/heads/\(.*\)[[:space:]]HEAD$|\1|p')"
         if [ -n "${default}" ] && [ "${default}" = "${CLONOMETER_BRANCH}" ]; then
           echo "refusing to force-push over ${CLONOMETER_BRANCH}, the repository's default branch; set the branch input to a storage branch such as badges" >&2
           exit 1
