@@ -43,6 +43,13 @@ def test_the_draw_runs_software_webgl_and_refuses_a_card_with_no_machine() -> No
     assert "data-scene" in CARD
 
 
+def test_a_refused_card_prints_what_the_frame_carried_and_gets_time_to_draw() -> None:
+    run = _draw_step()
+    assert "--virtual-time-budget=15000" in run
+    assert "data-cls" in run
+    assert "data-cls" in CARD
+
+
 def test_the_draw_also_screenshots_the_readme_hero_into_the_site_folder() -> None:
     workflow = yaml.safe_load((REPO_ROOT / ".github" / "workflows" / "site.yml").read_text())
     steps = workflow["jobs"]["deploy"]["steps"]

@@ -71,10 +71,14 @@ jobs:
           sleep 1
           google-chrome --headless=new --no-sandbox --hide-scrollbars --window-size=1200,630 \
             --use-angle=swiftshader --enable-unsafe-swiftshader \
-            --virtual-time-budget=5000 --screenshot="$RUNNER_TEMP/card.png" --dump-dom \
+            --virtual-time-budget=15000 --screenshot="$RUNNER_TEMP/card.png" --dump-dom \
             "http://127.0.0.1:8123/scripts/social-card.html?n=$n" > "$RUNNER_TEMP/card.html"
           kill "$server"
-          grep -q 'data-scene="on"' "$RUNNER_TEMP/card.html"
+          grep -q 'data-scene="on"' "$RUNNER_TEMP/card.html" || {
+            grep -Eo 'data-scene="[^"]*"|data-cls="[^"]*"' "$RUNNER_TEMP/card.html" >&2
+            echo "the card frame never carried the glon class" >&2
+            exit 1
+          }
           file "$RUNNER_TEMP/card.png" | grep -q 'PNG image data, 1200 x 630'
           mv "$RUNNER_TEMP/card.png" site/social-preview.png
           echo "social preview drawn with $n clones"
