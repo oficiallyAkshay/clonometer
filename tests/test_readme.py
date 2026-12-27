@@ -7,7 +7,6 @@ markdown `[text](url)` / `![alt](url)`) and check they resolve.
 
 from __future__ import annotations
 
-import json
 import re
 from pathlib import Path
 
@@ -36,6 +35,8 @@ GIST_RECIPE_URL = (
     "https://img.shields.io/badge/dynamic/json?url=https://gist.githubusercontent.com/"
     "OWNER/GIST_ID/raw/clones.json&query=$.badge&label=clones&logo=github&logoColor=white"
 )
+
+HERO_URL = "https://oficiallyakshay.github.io/clonometer/hero.png"
 
 LINK_RE = re.compile(r'(?:href|src)="([^"]+)"|\]\(([^)\s]+)\)')
 
@@ -93,20 +94,20 @@ def test_the_readme_has_no_bare_http_link() -> None:
         assert "http://" not in line, f"README has a bare http link: {line}"
 
 
-def test_the_hero_is_the_committed_site_screenshot() -> None:
-    """The hero is readmerlin's capture of the site, committed with its sidecar."""
-    hero = REPO_ROOT / "assets" / "readme" / "hero.png"
-    sidecar = json.loads((hero.parent / "hero.capture.json").read_text("utf-8"))
-    assert hero.is_file()
-    assert 'src="assets/readme/hero.png"' in README.read_text("utf-8")
-    assert sidecar["site"] == "https://oficiallyakshay.github.io/clonometer/"
-    assert len(sidecar["commit"]) == 40
+def test_the_hero_is_drawn_by_the_site_workflow_and_names_no_count() -> None:
+    """The hero is the site workflow's own screenshot, never a saved picture or a count."""
+    text = README.read_text("utf-8")
+    assert f'src="{HERO_URL}"' in text
+    assert not (REPO_ROOT / "assets" / "readme").exists()
+    assert not (REPO_ROOT / "site" / "social-preview.png").exists()
+    (alt,) = re.findall(r'<img alt="([^"]*)" src="' + re.escape(HERO_URL), text)
+    assert not re.search(r"\d", alt), f"the hero alt text names a count: {alt}"
 
 
 def test_the_badge_rows_sit_below_the_hero_image() -> None:
     """Both badge rows read below the hero, not above it, so the site greets first."""
     text = README.read_text("utf-8")
-    hero_index = text.index('src="assets/readme/hero.png"')
+    hero_index = text.index(f'src="{HERO_URL}"')
     top_row_index = text.index("codecov.io/gh/oficiallyAkshay/clonometer")
     counts_row_index = text.index(
         "raw.githubusercontent.com/oficiallyAkshay/clonometer/badges/clones.json&query=$.badge"
