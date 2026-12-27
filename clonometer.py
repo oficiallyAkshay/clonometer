@@ -397,18 +397,15 @@ def _is_date(value: object) -> bool:
 def _valid_day(value: object) -> bool:
     """True for a day entry shaped the way clonometer writes one.
 
-    A dict whose count and uniques are the kind of value ``_count`` accepts,
-    so a ledger a stray edit left with a day set to null, a list, or a
-    non-numeric count is refused the same way a wrong schema version is.
+    A dict whose count and uniques, when present, are whole numbers of zero or
+    more, so a text or negative count is refused here and never reaches merge.
     """
     if not isinstance(value, dict):
         return False
-    try:
-        int(value.get("count", 0))  # type: ignore[arg-type]
-        int(value.get("uniques", 0))  # type: ignore[arg-type]
-    except (TypeError, ValueError):
-        return False
-    return True
+    return all(
+        isinstance(n, int) and not isinstance(n, bool) and n >= 0
+        for n in (value.get("count", 0), value.get("uniques", 0))
+    )
 
 
 def _count(value: object, what: str) -> int:
