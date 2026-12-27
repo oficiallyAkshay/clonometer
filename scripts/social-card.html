@@ -32,6 +32,7 @@ f.addEventListener('load', function () {
 // the workflow reads this mark from the dumped page: only "on" means the frame drew the machine
 setInterval(function () {
   var c = (f.contentDocument && f.contentDocument.documentElement.className) || '';
+  document.body.setAttribute('data-cls', c);
   document.body.setAttribute('data-scene', /\bglon\b/.test(c) ? 'on' : /\bnogl\b/.test(c) ? 'off' : 'wait');
 }, 100);
 </script>
