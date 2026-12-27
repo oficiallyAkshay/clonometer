@@ -4,8 +4,8 @@
 name: scorecard
 
 on:
-  push:
-    branches: [main]
+  branch_protection_rule:
+  workflow_dispatch:
   schedule:
     # Weekly, off the dogfood workflow's hourly tick (minute 17) and the
     # codeql schedule so none of the three compete for a runner minute.
