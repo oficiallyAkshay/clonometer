@@ -766,6 +766,18 @@ def test_cli_write_mode_appends_the_summary_table_from_the_numbers_files_it_wrot
     )
 
 
+def test_cli_write_mode_skips_the_summary_when_the_variable_is_unset(
+    fake_http, token_env, frozen_today, tmp_path: Path, monkeypatch
+) -> None:
+    fake_http.queue(
+        traffic_payload("clones", [("2026-09-17", 5, 1)], count=5, uniques=1),
+        http_error(404),
+        http_error(404),
+    )
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+    assert clonometer.main([REPO, "--write", str(tmp_path / "out")]) == 0
+
+
 def test_cli_write_mode_creates_a_nested_directory_that_does_not_exist_yet(
     fake_http, token_env, tmp_path: Path
 ) -> None:
