@@ -784,7 +784,7 @@ def test_a_failed_default_branch_read_stops_publish_without_a_push(
     env["CLONOMETER_REMOTE"] = str(tmp_path / "nowhere.git")
     publish = _run_step("publish", env, tmp_path)
     assert publish.returncode == 1
-    assert "so nothing was pushed" in publish.stderr
+    assert "could not read the repository's default branch" in publish.stderr
     assert not (tmp_path / "nowhere.git").exists()
 
 
