@@ -54,6 +54,9 @@ h1{max-width:none}
 .lbar{display:block;width:120px;height:3px;background:rgba(13,17,20,.18);overflow:hidden;border-radius:2px}
 .lbar i{display:block;width:40%;height:100%;background:var(--ink);animation:lsweep 1.3s ease-in-out infinite}
 .nogl .lbar{display:none}
+.retry{font:600 var(--t1)/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--ink);background:transparent;border:2px solid var(--ink);border-radius:2px;padding:12px 20px;min-height:44px;cursor:pointer}
+.retry:hover,.retry:focus-visible{background:var(--ink);color:#fff}
+.retry[hidden]{display:none}
 .ltxt{font:500 var(--t1)/1.4 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
 @keyframes lsweep{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
 

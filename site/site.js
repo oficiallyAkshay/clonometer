@@ -34,7 +34,8 @@
     put('repos', tc.repos);
     if (tc.repos > 0) $('[data-k="repos"]').textContent += ' repos';
   }
-  var metricsP = fetch('metrics.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+  function getMetrics() { return fetch('metrics.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
+  var metricsP = getMetrics(), retryBtn = $('#retry');
 
   /* ---------- scene ---------- */
   var canvas = $('#gl');
@@ -49,11 +50,18 @@
     document.fonts.load('400 40px "Archivo"'), document.fonts.load('600 40px "Archivo"')
   ]).catch(function () { }) : Promise.resolve();
 
+  // no counts: the panel offers Try again, which fetches the file once more and runs the page start again
+  function failed() { retryBtn.textContent = 'Try again'; retryBtn.hidden = false; noGL('Counts could not load'); }
+  retryBtn.addEventListener('click', function () {
+    retryBtn.hidden = true; $('#ltxt').textContent = 'Loading the machine'; root.classList.remove('nogl'); canvas.style.display = '';
+    var p = getMetrics(); p.then(putFooter); begin(p);
+  });
   metricsP.then(putFooter);
-  Promise.all([fontsReady, metricsP]).then(function (r) {
+  begin(metricsP);
+  function begin(mp) { Promise.all([fontsReady, mp]).then(function (r) {
     var n = Page.machineNumbers(r[1]), ok = false;
     // no counts: the loading panel in the centre says so once, the footer counts stay hidden, and the wheels are never built to show a 0
-    if (!n) { noGL('Counts could not load'); return; }
+    if (!n) { failed(); return; }
     S.life = n.life; S.win = n.win; S.fig = n.win.reduce(function (a, b) { return a + b; }, 0); show();
     if (/[?&]nogl\b/.test(location.search)) { noGL(); return; }
     try { scene = window.Scene.create(canvas, { reduce: reduce, replay: !reduce, win: S.win, full: Math.max(1, S.fig / 14 * 4), onWindow: onWindow }); ok = !!scene; } catch (e) { console.warn(e); scene = null; }
@@ -65,5 +73,5 @@
     addEventListener('resize', function () { scene.resize(); });
     if (window.ResizeObserver) new ResizeObserver(function () { barH(); scene.resize(); }).observe($('#bar'));
     Page.watch(canvas, document, scene, noGL);
-  });
+  }); }
 })();
