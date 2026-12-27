@@ -49,7 +49,8 @@ def test_the_draw_also_screenshots_the_readme_hero_into_the_site_folder() -> Non
     run = next(s["run"] for s in steps if s.get("name") == "draw the README picture")
     assert "--window-size=1280,800" in run
     assert "http://127.0.0.1:8123/site/index.html" in run
-    assert "grep -q 'data-scene=\"on\"'" in run
+    assert "data-scene" not in run
+    assert "\\bglon\\b" in run
     assert "site/hero.png" in run
     last = steps[-1]
     assert "steps.hero.outcome" in last["if"]
