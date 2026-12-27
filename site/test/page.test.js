@@ -141,3 +141,14 @@ test('a scene that cannot be rebuilt falls back and is not started', () => {
   canvas.dispatchEvent(new Event('webglcontextrestored'));
   assert.deepStrictEqual(calls, ['stop', 'restore', 'fail']);
 });
+
+test('footer stat items are no keyboard stops and keep their tip as words a reader gets', () => {
+  const html = read('index.html');
+  const items = (html.match(/<li [^\n]*<\/li>/g) || []).filter((li) => li.includes('data-k='));
+  assert.ok(items.length >= 5);
+  for (const li of items) {
+    assert.doesNotMatch(li, /^<li[^>]*\btabindex\b/, li.slice(0, 60));
+    const tip = li.match(/data-tip="([^"]+)"/)[1];
+    assert.ok(li.includes('<span class="sr">' + tip + '</span>'), 'tip not reachable: ' + tip);
+  }
+});
