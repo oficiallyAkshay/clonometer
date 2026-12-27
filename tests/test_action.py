@@ -771,8 +771,21 @@ def test_a_remote_that_cannot_be_read_stops_publish_before_the_push(
     env["CLONOMETER_REMOTE"] = str(tmp_path / "nowhere.git")
     publish = _run_step("publish", env, tmp_path)
     assert publish.returncode == 1
-    assert "could not say whether the badges branch exists" in publish.stderr
+    assert "could not read the repository's default branch" in publish.stderr
     assert "Contents write" not in publish.stderr
+
+
+def test_a_failed_default_branch_read_stops_publish_without_a_push(
+    tmp_path: Path, bare_repo: Path, fake_github
+) -> None:
+    """The guard never fails open: an unreadable default branch is a stop, not a pass."""
+    env = _first_run(tmp_path, bare_repo, fake_github)
+    assert _run_step("count", env, tmp_path).returncode == 0
+    env["CLONOMETER_REMOTE"] = str(tmp_path / "nowhere.git")
+    publish = _run_step("publish", env, tmp_path)
+    assert publish.returncode == 1
+    assert "so nothing was pushed" in publish.stderr
+    assert not (tmp_path / "nowhere.git").exists()
 
 
 def test_a_branch_input_shaped_like_a_git_option_is_refused_before_any_git_call(
