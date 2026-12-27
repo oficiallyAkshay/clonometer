@@ -6,6 +6,9 @@ const OWNER = 'oficiallyAkshay', REPO = 'clonometer';
 const API = 'https://api.github.com/';
 const LIVE = 'https://oficiallyakshay.github.io/clonometer/metrics.json';
 const whole = (n) => typeof n === 'number' && Number.isInteger(n) && n >= 0;
+const CEILING = 1e7;   // no repository's lifetime clones may exceed this; a larger total is not believed
+// why a numbers file is not the counter's own shape (schema 1, naming this repository, a sane total), or null
+const bad = (c, full) => c.schema !== 1 ? 'schema is not 1' : typeof c.repo !== 'string' || c.repo.toLowerCase() !== full.toLowerCase() ? 'it names another repository' : !whole(c.total) ? 'the wrong shape' : c.total > CEILING ? 'its total is above the ceiling' : null;
 
 // get(url) resolves to parsed JSON, or null for a missing page; any other failure throws (an error with skip set
 // is a redirect, a blocked read or an invalid file, which the repository loop may skip for another person's repository)
@@ -48,8 +51,9 @@ async function build(get, now, prev) {
       console.warn(`skipped ${full}: ${e.message}`);
       continue;
     }
-    if (c && !whole(c.total) && !isOwn) console.warn(`skipped ${full}: its clones.json has the wrong shape`);
-    if (!c || !whole(c.total)) continue;                  // not running clonometer, or no numbers yet
+    const why = c && bad(c, full);
+    if (why) console.warn(`skipped ${full}: its clones.json is refused, ${why}`);
+    if (!c || why) continue;                              // not running clonometer, or no numbers yet, or not the counter's own file
     sum += c.total; repos++; tracked.push(full);
     if (isOwn) own = c;
   }
