@@ -93,7 +93,7 @@ jobs:
             --virtual-time-budget=5000 --screenshot="$RUNNER_TEMP/hero.png" --dump-dom \
             "http://127.0.0.1:8123/site/index.html" > "$RUNNER_TEMP/hero.html"
           kill "$server"
-          grep -q 'data-scene="on"' "$RUNNER_TEMP/hero.html"
+          grep -Eq '<html[^>]*class="[^"]*\bglon\b' "$RUNNER_TEMP/hero.html"
           file "$RUNNER_TEMP/hero.png" | grep -q 'PNG image data, 1280 x 800'
           mv "$RUNNER_TEMP/hero.png" site/hero.png
           echo "README picture drawn"
