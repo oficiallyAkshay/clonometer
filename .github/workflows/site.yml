@@ -3,8 +3,9 @@ name: site
 # Publishes site/ to GitHub Pages whenever any pull request merges to main,
 # and every 6 hours, so the numbers on the page and in the social preview
 # stay fresh. Every run rewrites site/metrics.json from GitHub and redraws
-# site/social-preview.png before the upload, so both go straight into the
-# Pages artifact and nothing is ever committed or pushed.
+# site/social-preview.png and site/hero.png (the README picture) before the
+# upload, so all three go straight into the Pages artifact and nothing is
+# ever committed or pushed. No picture of the site is saved in the tree.
 on:
   push:
     branches: [main]
@@ -57,9 +58,9 @@ jobs:
       # reels and screen show the same day's numbers as site/metrics.json.
       # The runner has no GPU, so WebGL runs on SwiftShader. The dumped page
       # must say the machine drew; a draw that fails, shows no machine or is
-      # not a 1200x630 PNG leaves the committed image in place, so the deploy
-      # still goes out with fresh numbers on the page, and the last step then
-      # turns the run red.
+      # not a 1200x630 PNG leaves the card out, so the deploy still goes out
+      # with fresh numbers on the page, and the last step then turns the run
+      # red.
       - name: draw the social preview
         id: preview
         continue-on-error: true
@@ -77,6 +78,25 @@ jobs:
           file "$RUNNER_TEMP/card.png" | grep -q 'PNG image data, 1200 x 630'
           mv "$RUNNER_TEMP/card.png" site/social-preview.png
           echo "social preview drawn with $n clones"
+      # Draws the README picture the same way: a screenshot of the whole first
+      # screen of the page just refreshed, served at /hero.png, which the
+      # README links by its Pages address, so it never shows an old count.
+      - name: draw the README picture
+        id: hero
+        continue-on-error: true
+        run: |
+          python3 -m http.server 8123 --bind 127.0.0.1 >/dev/null 2>&1 &
+          server=$!
+          sleep 1
+          google-chrome --headless=new --no-sandbox --hide-scrollbars --window-size=1280,800 \
+            --use-angle=swiftshader --enable-unsafe-swiftshader \
+            --virtual-time-budget=5000 --screenshot="$RUNNER_TEMP/hero.png" --dump-dom \
+            "http://127.0.0.1:8123/site/index.html" > "$RUNNER_TEMP/hero.html"
+          kill "$server"
+          grep -q 'data-scene="on"' "$RUNNER_TEMP/hero.html"
+          file "$RUNNER_TEMP/hero.png" | grep -q 'PNG image data, 1280 x 800'
+          mv "$RUNNER_TEMP/hero.png" site/hero.png
+          echo "README picture drawn"
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
@@ -93,8 +113,8 @@ jobs:
       - id: deployment_retry
         if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-      - name: fail when the social preview was not drawn
-        if: steps.preview.outcome == 'failure'
+      - name: fail when a picture was not drawn
+        if: steps.preview.outcome == 'failure' || steps.hero.outcome == 'failure'
         run: |
-          echo "the social preview draw failed; the site went out with the committed image" >&2
+          echo "the social preview or the README picture failed to draw; the site went out without it" >&2
           exit 1

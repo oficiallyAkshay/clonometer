@@ -171,7 +171,7 @@ The branch ruleset requires two checks: `ci`, the gate over `checks`, `test` and
 | dependency audit | `audit`, weekly and on a pull request touching `pyproject.toml` | no |
 | codeql | push, pull request and weekly | no, results in the Security tab |
 | scorecard | weekly, on a branch protection rule change and by hand | no |
-| readme check (`readme-check.yml`; `readmerlin` compares the README with the tree: the count badges against the commands in `readmerlin.json`, and the hero screenshot against the site) | `readmerlin`, on every pull request, on push to main and weekly | no |
+| readme check (`readme-check.yml`; `readmerlin` compares the README with the tree: the count badges against the commands in `readmerlin.json`; the hero is drawn by the site workflow, not saved) | `readmerlin`, on every pull request, on push to main and weekly | no |
 | dependabot auto-merge | pull requests from Dependabot | no, it only arms auto-merge; the checks above still gate the merge itself |
 
 ## Test plan a change must satisfy
@@ -181,7 +181,7 @@ The branch ruleset requires two checks: `ci`, the gate over `checks`, `test` and
 | `clonometer.py` | The merge rule, the totals, the guard and both CLI modes are covered by a test that fails without the change |
 | `action.yml` | The end-to-end test still runs the script step against a fake API and a throwaway bare repository, and the branch holds exactly one commit afterward |
 | Docs | Every relative link the README and this file name resolves |
-| `scripts/social-card.html` | The card frames the live site still, names no saved picture, and the site workflow refuses a draw whose machine did not render (`tests/test_card.py`) |
+| `scripts/social-card.html` | The card frames the live site still, names no saved picture, and the site workflow draws it and the README hero, refusing a draw whose machine did not render (`tests/test_card.py`) |
 
 ## Git
 
