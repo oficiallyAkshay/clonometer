@@ -161,7 +161,7 @@ Gist: with --gist, write mode PATCHes the numbers files, never the ledgers, into
 | --- | --- | --- |
 | pre-commit hooks (ruff, every rule set; vulture; deptry; no em dash) and pinact | `checks` | yes |
 | `zizmor`, `actionlint`, `spillproof` (the one leak scan), `osv-scanner` (only a hole the pull request adds) and `lychee` (links between the repository's own files) | `repo-checks`, one step each, every pull request | yes |
-| `lychee-outside` (links to other sites) and `jscpd` (copies, new ones listed first in the run summary) | `repo-checks` | no, they only warn |
+| `lychee-outside` (links to other sites), `jscpd` (copies, new ones listed first in the run summary) and `agnix` (the instruction files, listed in the run summary) | `repo-checks` | no, they only warn |
 | pytest with coverage | `test`, on 3.11, 3.12 and 3.14 | yes |
 | site tests (`node --test site/test/*.test.js`) | `site-tests` | yes |
 | coverage upload | `test`, on 3.14 only | no |
