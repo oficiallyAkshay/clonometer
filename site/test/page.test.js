@@ -142,6 +142,14 @@ test('a scene that cannot be rebuilt falls back and is not started', () => {
   assert.deepStrictEqual(calls, ['stop', 'restore', 'fail']);
 });
 
+test('with scripts off the page hides the loading panel and links to the numbers', () => {
+  const html = read('index.html');
+  const block = (html.match(/<noscript>[\s\S]*?<\/noscript>/g) || []).join('\n');
+  assert.match(block, /\.load\s*\{[^}]*display:\s*none/, 'the loading panel is not hidden');
+  assert.match(block, /<a [^>]*href="metrics\.json"/, 'no link to the numbers');
+  assert.doesNotMatch(block, /Loading the machine/);
+});
+
 test('footer stat items are no keyboard stops and keep their tip as words a reader gets', () => {
   const html = read('index.html');
   const items = (html.match(/<li [^\n]*<\/li>/g) || []).filter((li) => li.includes('data-k='));
