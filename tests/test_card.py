@@ -26,7 +26,8 @@ def test_the_frozen_background_picture_is_gone() -> None:
 def test_the_card_names_no_image_file() -> None:
     assert not re.search(r"\.(png|jpe?g|webp|avif|gif)\b", PAGE, re.IGNORECASE)
     urls = re.findall(r"url\(([^)]*)\)", PAGE)
-    assert urls == ["../site/fonts/archivo-latin-wght-normal.woff2"]
+    assert urls == []
+    assert "@font-face" not in PAGE
 
 
 def test_the_card_frames_the_live_site_still_with_its_bar_hidden() -> None:
