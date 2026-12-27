@@ -616,6 +616,22 @@ def test_branch_exists_percent_encodes_the_branch(fake_http) -> None:
     )
 
 
+def test_read_ledger_names_contents_read_when_the_published_file_check_answers_403(
+    fake_http,
+) -> None:
+    fake_http.queue(http_error(404), {"name": "badges"}, http_error(403))
+    with pytest.raises(clonometer.ClonometerError, match=r"views\.json .* HTTP 403.*Contents read"):
+        clonometer.read_ledger(
+            clonometer.DEFAULT_API_ROOT,
+            REPO,
+            "badges",
+            "a-token",
+            "views-ledger.json",
+            TODAY,
+            never_published="views.json",
+        )
+
+
 def test_branch_exists_refuses_a_non_404_status_naming_contents_read(fake_http) -> None:
     fake_http.queue(http_error(403))
     with pytest.raises(clonometer.ClonometerError, match="Contents read"):

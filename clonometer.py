@@ -200,11 +200,6 @@ def _request(url: str, token: str, method: str = "GET", body: dict | None = None
         raise ClonometerError(f"{url} did not answer with JSON: {error}") from error
 
 
-def _get_json(url: str, token: str) -> object:
-    """GET url with the standard headers and return the parsed JSON body."""
-    return _request(url, token)
-
-
 def today_utc() -> str:
     """Today's date in UTC, as the ledger and the numbers file store it.
 
@@ -235,7 +230,7 @@ def fetch_traffic(
     """
     url = f"{api_root}/repos/{repo}/traffic/{metric}?per=day"
     try:
-        payload = _get_json(url, token)
+        payload = _request(url, token)
     except urllib.error.HTTPError as error:
         if error.code in (403, 404):
             if token_source == FALLBACK_TOKEN_ENV:
@@ -273,7 +268,7 @@ def branch_exists(api_root: str, repo: str, branch: str, token: str) -> bool:
     """
     url = f"{api_root}/repos/{repo}/branches/{urllib.parse.quote(branch, safe='')}"
     try:
-        _get_json(url, token)
+        _request(url, token)
     except urllib.error.HTTPError as error:
         if error.code == HTTP_NOT_FOUND:
             return False
@@ -292,12 +287,17 @@ def _missing(api_root: str, repo: str, branch: str, token: str, file_name: str) 
     """True when file_name is not on the branch; any status but 404 is refused."""
     url = f"{api_root}/repos/{repo}/contents/{file_name}?ref={urllib.parse.quote(branch, safe='')}"
     try:
-        _get_json(url, token)
+        _request(url, token)
     except urllib.error.HTTPError as error:
         if error.code == HTTP_NOT_FOUND:
             return True
+        hint = (
+            "; the token needs Contents read on this repository"
+            if error.code == HTTP_FORBIDDEN
+            else ""
+        )
         raise ClonometerError(
-            f"could not read {file_name} from the {branch} branch: HTTP {error.code}",
+            f"could not read {file_name} from the {branch} branch: HTTP {error.code}{hint}",
         ) from error
     return False
 
@@ -335,7 +335,7 @@ def read_ledger(
     # the fragment marker and silently ask for a different branch.
     url = f"{api_root}/repos/{repo}/contents/{file_name}?ref={urllib.parse.quote(branch, safe='')}"
     try:
-        payload = _get_json(url, token)
+        payload = _request(url, token)
     except urllib.error.HTTPError as error:
         if error.code == HTTP_NOT_FOUND:
             if (
