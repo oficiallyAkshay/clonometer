@@ -22,6 +22,11 @@ function world(over) {
     [RAW('two')]: { total: 11, window: { count: 0 } },
     [RAW('plain')]: null,                       // a repository that does not run clonometer has no numbers file
   }, over);
+  // a file as the counter writes it names its repository and schema
+  for (const [url, v] of Object.entries(pages)) {
+    const m = /repos\/([^/]+\/[^/]+)\/contents\/clones\.json/.exec(url);
+    if (m && v && typeof v === 'object' && !('schema' in v)) pages[url] = Object.assign({ schema: 1, repo: m[1] }, v);
+  }
   const asked = [];
   const get = async (url) => { asked.push(url); if (!(url in pages)) throw new Error('unexpected ' + url); return pages[url]; };
   return { get, asked };
@@ -208,4 +213,21 @@ test('a counter that stopped updating fails the run instead of passing as fresh'
   await assert.rejects(build(at(DAYS_AGO(4)), NOW, {}), /stale/);
   await assert.rejects(build(at(undefined), NOW, {}), /stale|updated/);
   await assert.rejects(build(at('not a day'), NOW, {}), /stale|updated/);
+});
+
+test('a numbers file with a huge total, another repository name or schema 2 is skipped and named, a genuine one counts', async () => {
+  const warned = [];
+  const orig = console.warn; console.warn = (m) => warned.push(m);
+  try {
+    const m = await build(world({
+      [RAW('one')]: { schema: 1, repo: `${OWNER}/one`, total: 900000000, window: { count: 3 } },
+      [RAW('two')]: { schema: 1, repo: 'someone/else', total: 11, window: { count: 0 } },
+      [RAW('Elsewhere', 'stranger')]: { schema: 2, repo: 'stranger/Elsewhere', total: 40, window: { count: 9 } },
+    }).get, NOW, {});
+    assert.strictEqual(m.totalCounted.clones, 2853);
+    assert.strictEqual(m.totalCounted.repos, 1);
+    for (const n of ['one', 'two', 'Elsewhere']) assert.ok(warned.some((w) => w.includes(n)), n);
+  } finally { console.warn = orig; }
+  const ok = await build(world({ [RAW('one')]: { schema: 1, repo: `${OWNER}/one`, metric: 'clones', total: 100, total_short: '100', window: { days: 14, count: 3, uniques: 1 } } }).get, NOW, {});
+  assert.strictEqual(ok.totalCounted.clones, 2853 + 100 + 11 + 40);
 });
