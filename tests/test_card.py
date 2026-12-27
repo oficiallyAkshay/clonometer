@@ -41,3 +41,15 @@ def test_the_draw_runs_software_webgl_and_refuses_a_card_with_no_machine() -> No
     assert "scripts/social-card.html?n=$n" in run
     assert "grep -q 'data-scene=\"on\"'" in run
     assert "data-scene" in CARD
+
+
+def test_the_draw_also_screenshots_the_readme_hero_into_the_site_folder() -> None:
+    workflow = yaml.safe_load((REPO_ROOT / ".github" / "workflows" / "site.yml").read_text())
+    steps = workflow["jobs"]["deploy"]["steps"]
+    run = next(s["run"] for s in steps if s.get("name") == "draw the README picture")
+    assert "--window-size=1280,800" in run
+    assert "http://127.0.0.1:8123/site/index.html" in run
+    assert "grep -q 'data-scene=\"on\"'" in run
+    assert "site/hero.png" in run
+    last = steps[-1]
+    assert "steps.hero.outcome" in last["if"]

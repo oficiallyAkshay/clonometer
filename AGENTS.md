@@ -9,7 +9,7 @@ library only, no runtime dependencies.
 | `action.yml` | The composite action: four bash steps, gate, fetch, count and publish |
 | `tests/` | pytest, fake HTTP, fake ledger, fake git |
 | `scripts/` | The social card page the site workflow draws |
-| `assets/readme/` | The README hero: a screenshot of the site, taken by `readmerlin hero`, and its sidecar |
+| `.github/workflows/site.yml` | Also draws the README hero (`site/hero.png`) at each deploy; no site picture is saved in the tree |
 | `site/` | The project site and its tests, run with `node --test site/test/*.test.js` |
 | `.github/workflows/` | CI gates and the dogfood workflow |
 
