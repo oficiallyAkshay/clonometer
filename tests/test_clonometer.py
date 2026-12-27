@@ -744,6 +744,28 @@ def test_cli_write_mode_writes_exactly_the_expected_files_for_clones_only(
     }
 
 
+def test_cli_write_mode_appends_the_summary_table_from_the_numbers_files_it_wrote(
+    fake_http, token_env, frozen_today, tmp_path: Path, monkeypatch
+) -> None:
+    fake_http.queue(
+        traffic_payload("clones", [("2026-09-17", 2787, 9)], count=2787, uniques=9),
+        http_error(404),
+        http_error(404),
+    )
+    summary = tmp_path / "summary.md"
+    summary.write_text("earlier\n", encoding="utf-8")
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+    out_dir = tmp_path / "out"
+    assert clonometer.main([REPO, "--write", str(out_dir)]) == 0
+    doc = json.loads((out_dir / "clones.json").read_text(encoding="utf-8"))
+    assert summary.read_text(encoding="utf-8") == (
+        "earlier\n"
+        "| Metric | Badge line | Last 14 days | Since |\n"
+        "| --- | --- | --- | --- |\n"
+        f"| clones | {doc['badge']} | 2,787 | {doc['since']} |\n"
+    )
+
+
 def test_cli_write_mode_creates_a_nested_directory_that_does_not_exist_yet(
     fake_http, token_env, tmp_path: Path
 ) -> None:
