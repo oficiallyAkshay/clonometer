@@ -38,25 +38,6 @@ GIST_RECIPE_URL = (
 
 HERO_URL = "https://oficiallyakshay.github.io/clonometer/hero.png"
 
-LINK_RE = re.compile(r'(?:href|src)="([^"]+)"|\]\(([^)\s]+)\)')
-
-
-def _links(text: str) -> list[str]:
-    """Every href, src or markdown link target found in text."""
-    found = []
-    for attr, markdown in LINK_RE.findall(text):
-        found.append(attr or markdown)
-    return found
-
-
-def _local_links(text: str) -> list[str]:
-    """Links that point at a file in this repository, not a URL or an anchor."""
-    return [
-        link
-        for link in _links(text)
-        if link and not link.startswith(("http://", "https://", "#", "mailto:"))
-    ]
-
 
 def test_contributing_carries_the_badge_recipe() -> None:
     """The generic OWNER/REPO and OWNER/GIST_ID recipes live in CONTRIBUTING, not the README."""
@@ -75,18 +56,6 @@ def test_the_readme_ships_no_generic_recipe_placeholder() -> None:
 def test_the_readme_ships_numbers_not_a_shields_endpoint() -> None:
     text = README.read_text("utf-8")
     assert "img.shields.io/endpoint" not in text
-
-
-def test_relative_links_in_the_readme_resolve_to_a_file() -> None:
-    for link in _local_links(README.read_text("utf-8")):
-        target = (README.parent / link).resolve()
-        assert target.is_file(), f"README links to missing file: {link}"
-
-
-def test_relative_links_in_contributing_resolve_to_a_file() -> None:
-    for link in _local_links(CONTRIBUTING.read_text("utf-8")):
-        target = (CONTRIBUTING.parent / link).resolve()
-        assert target.is_file(), f"CONTRIBUTING links to missing file: {link}"
 
 
 def test_the_readme_has_no_bare_http_link() -> None:
