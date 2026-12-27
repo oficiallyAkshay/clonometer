@@ -459,8 +459,8 @@ void main(){
 }`;
 
   /* ---------------- textures drawn at load ---------------- */
-  var MONO = '"Archivo", system-ui, sans-serif';
-  var SANS = '"Archivo", system-ui, sans-serif';
+  var SANS = 'system-ui, sans-serif'; // the stack style.css names as --sans
+  var MONO = SANS;
 
   function cv(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 

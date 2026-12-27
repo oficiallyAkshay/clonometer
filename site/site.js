@@ -44,10 +44,7 @@
   barH(); addEventListener('resize', barH);
   show();
 
-  var fontsReady = (document.fonts && document.fonts.load) ? Promise.all([
-    document.fonts.load('700 100px "Archivo"'), document.fonts.load('800 100px "Archivo"'),
-    document.fonts.load('400 40px "Archivo"'), document.fonts.load('600 40px "Archivo"')
-  ]).catch(function () { }) : Promise.resolve();
+  var fontsReady = Promise.resolve();
 
   metricsP.then(putFooter);
   Promise.all([fontsReady, metricsP]).then(function (r) {
