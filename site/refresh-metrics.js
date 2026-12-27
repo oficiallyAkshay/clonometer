@@ -55,6 +55,8 @@ async function build(get, now, prev) {
   }
   if (!own || !whole(own.window && own.window.count)) throw new Error('no clone numbers for clonometer itself');
   const day = now.toISOString().slice(0, 10);
+  const age = (Date.parse(day) - Date.parse(own.updated)) / 864e5;
+  if (!(age <= 3)) throw new Error(`the clonometer counter is stale: its numbers were last updated ${own.updated || 'on no day'}`);
   return {
     stars: info.stargazers_count, forks: info.forks_count, watchers: info.subscribers_count,
     clones: { lifetime: own.total, last14d: own.window.count },

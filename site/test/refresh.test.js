@@ -6,7 +6,9 @@ const { build, OWNER, REPO } = require('../refresh-metrics.js');
 const API = 'https://api.github.com/';
 const RAW = (name, owner = OWNER) => `${API}repos/${owner}/${name}/contents/clones.json?ref=badges`;
 const SEARCH = (page = 1) => `${API}search/code?q=${encodeURIComponent(`"${OWNER}/${REPO}" path:.github/workflows`)}&per_page=100&page=${page}`;
-const NOW = new Date('2026-11-03T04:05:06Z');
+const DAY = new Date().toISOString().slice(0, 10);
+const NOW = new Date(DAY + 'T04:05:06Z');
+const DAYS_AGO = (n) => new Date(Date.parse(DAY) - n * 864e5).toISOString().slice(0, 10);
 
 function world(over) {
   const pages = Object.assign({
@@ -15,7 +17,7 @@ function world(over) {
     [`${API}rate_limit`]: { resources: { code_search: { remaining: 10 } } },
     [SEARCH()]: { items: [{ repository: { full_name: `${OWNER}/${REPO}` } }, { repository: { full_name: 'stranger/Elsewhere' } }, { repository: { full_name: 'stranger/Elsewhere' } }] },
     [RAW('Elsewhere', 'stranger')]: { total: 40, window: { count: 9 } },
-    [RAW(REPO)]: { total: 2853, window: { count: 527 } },
+    [RAW(REPO)]: { total: 2853, updated: DAY, window: { count: 527 } },
     [RAW('one')]: { total: 100, window: { count: 3 } },
     [RAW('two')]: { total: 11, window: { count: 0 } },
     [RAW('plain')]: null,                       // a repository that does not run clonometer has no numbers file
@@ -29,8 +31,8 @@ test('the numbers come from GitHub, dated by the run', async () => {
   const m = await build(world().get, NOW, {});
   assert.deepStrictEqual([m.stars, m.forks, m.watchers], [4, 1, 2]);
   assert.deepStrictEqual(m.clones, { lifetime: 2853, last14d: 527 });
-  assert.strictEqual(m.updated, '2026-11-03');
-  assert.strictEqual(m.totalCounted.updated, '2026-11-03');
+  assert.strictEqual(m.updated, DAY);
+  assert.strictEqual(m.totalCounted.updated, DAY);
 });
 
 test('the refresh asks no issue search and writes no field that nothing reads', async () => {
@@ -198,4 +200,12 @@ test('a failed social preview draw still deploys, then turns the run red', () =>
   const fail = yml.indexOf("if: steps.preview.outcome == 'failure'");
   assert.ok(fail > yml.indexOf('deploy-pages@'), 'the run must fail only after the deploy');
   assert.match(yml.slice(fail), /^[^\n]*\n\s+run: \|\n[^\n]*\n\s+exit 1\n/);
+});
+
+test('a counter that stopped updating fails the run instead of passing as fresh', async () => {
+  const at = (updated) => world({ [RAW(REPO)]: { total: 2853, updated, window: { count: 527 } } }).get;
+  await build(at(DAYS_AGO(3)), NOW, {});                       // 3 days old is still fine
+  await assert.rejects(build(at(DAYS_AGO(4)), NOW, {}), /stale/);
+  await assert.rejects(build(at(undefined), NOW, {}), /stale|updated/);
+  await assert.rejects(build(at('not a day'), NOW, {}), /stale|updated/);
 });
