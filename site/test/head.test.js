@@ -21,7 +21,7 @@ test('the head carries the full Open Graph and Twitter card set with absolute ad
     assert.match(v, /^https:\/\/oficiallyakshay\.github\.io\/clonometer\//);
   }
   assert.match(head, /<link rel="canonical" href="https:\/\/oficiallyakshay\.github\.io\/clonometer\/">/);
-  assert.match(head, /<link rel="manifest" href="manifest\.webmanifest">/);
+  assert.doesNotMatch(head, /rel="manifest"|rel="preload"/);
 });
 
 test('one discovery paragraph of 40 to 80 words fills every description and the structured data, and never the visible page', () => {
@@ -42,10 +42,7 @@ test('one discovery paragraph of 40 to 80 words fills every description and the 
 test('the crawl and agent files exist and agree with each other', () => {
   const site = 'https://oficiallyakshay.github.io/clonometer/';
   assert.match(read('robots.txt'), /^User-agent: \*\nAllow: \/\n/);
-  assert.ok(read('robots.txt').includes('Sitemap: ' + site + 'sitemap.xml'));
-  const map = read('sitemap.xml');
-  assert.ok(map.includes('<loc>' + site + '</loc>'));
-  assert.match(map, /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
+  assert.ok(!fs.existsSync(path.join(__dirname, '..', 'sitemap.xml')));
   const llms = read('llms.txt');
   assert.match(llms, /^# clonometer\n\n> /);
   assert.ok(llms.includes(site));
@@ -53,14 +50,11 @@ test('the crawl and agent files exist and agree with each other', () => {
   assert.match(sec, /^Contact: https:\/\//);
   assert.ok(new Date(sec.match(/^Expires: (\S+)$/m)[1]) > new Date(), 'security.txt has expired');
   assert.match(read('404.html'), /<title>clonometer[^<]*<\/title>[\s\S]*href="\/clonometer\/"/);
-  const man = JSON.parse(read('manifest.webmanifest'));
-  assert.strictEqual(man.name, 'clonometer');
-  assert.ok(man.theme_color && man.icons.length > 0);
-  for (const i of man.icons) assert.ok(fs.existsSync(path.join(__dirname, '..', i.src)), i.src);
+  assert.ok(!fs.existsSync(path.join(__dirname, '..', 'manifest.webmanifest')));
 });
 
 test('the site files hold no em dash', () => {
-  for (const f of ['index.html', '404.html', 'llms.txt', 'robots.txt', 'sitemap.xml', 'manifest.webmanifest', 'security.txt']) {
+  for (const f of ['index.html', '404.html', 'llms.txt', 'robots.txt', 'security.txt']) {
     assert.ok(!read(f).includes('\u2014'), f);
   }
 });
