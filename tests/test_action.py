@@ -716,7 +716,7 @@ def test_publish_refuses_the_repositorys_default_branch(
     assert _run_step("count", env, tmp_path).returncode == 0
     publish = _run_step("publish", env, tmp_path)
     assert publish.returncode == 1
-    assert "default branch" in publish.stderr
+    assert "default branch" in publish.stdout
     assert _tree_files(bare_repo, default) == {
         "README.md",
         "clones-ledger.json",
@@ -759,7 +759,7 @@ def test_a_failed_fetch_of_an_existing_branch_stops_publish_before_the_push(
     (Path(env["CLONOMETER_OUT"]) / "views-ledger.json").unlink()
     publish = _run_step("publish", env, tmp_path)
     assert publish.returncode == 1
-    assert "could not be fetched, so nothing was pushed" in publish.stderr
+    assert "could not be fetched, so nothing was pushed" in publish.stdout
     assert _branch_sha(bare_repo, "badges") == before
 
 
@@ -771,8 +771,8 @@ def test_a_remote_that_cannot_be_read_stops_publish_before_the_push(
     env["CLONOMETER_REMOTE"] = str(tmp_path / "nowhere.git")
     publish = _run_step("publish", env, tmp_path)
     assert publish.returncode == 1
-    assert "could not read the repository's default branch" in publish.stderr
-    assert "Contents write" not in publish.stderr
+    assert "could not read the repository's default branch" in publish.stdout
+    assert "Contents write" not in publish.stdout
 
 
 def test_a_failed_default_branch_read_stops_publish_without_a_push(
@@ -784,7 +784,7 @@ def test_a_failed_default_branch_read_stops_publish_without_a_push(
     env["CLONOMETER_REMOTE"] = str(tmp_path / "nowhere.git")
     publish = _run_step("publish", env, tmp_path)
     assert publish.returncode == 1
-    assert "could not read the repository's default branch" in publish.stderr
+    assert "could not read the repository's default branch" in publish.stdout
     assert not (tmp_path / "nowhere.git").exists()
 
 
@@ -803,7 +803,7 @@ def test_a_branch_input_shaped_like_a_git_option_is_refused_before_any_git_call(
     )
     count = _run_step("count", env, tmp_path)
     assert count.returncode == 1
-    assert "branch input is not a valid branch name" in count.stderr
+    assert "branch input is not a valid branch name" in count.stdout
     # The workflow would stop here on a real runner; running publish anyway
     # proves its own refs/heads/ fix also refuses the same input.
     publish = _run_step("publish", env, tmp_path)
@@ -828,8 +828,8 @@ def test_an_empty_token_input_fails_the_count_step_with_a_plain_message(
     env = _first_run(tmp_path, bare_repo, fake_github, CLONOMETER_TOKEN="")
     count = _run_step("count", env, tmp_path)
     assert count.returncode == 1
-    assert "token input is empty" in count.stderr
-    assert "GITHUB_TOKEN" not in count.stderr
+    assert "token input is empty" in count.stdout
+    assert "GITHUB_TOKEN" not in count.stdout
 
 
 def test_a_refused_push_names_contents_write(tmp_path: Path, bare_repo: Path, fake_github) -> None:
@@ -845,7 +845,7 @@ def test_a_refused_push_names_contents_write(tmp_path: Path, bare_repo: Path, fa
     env["CLONOMETER_REMOTE"] = str(refusing)
     publish = _run_step("publish", env, tmp_path)
     assert publish.returncode == 1
-    assert "Contents write" in publish.stderr
+    assert "Contents write" in publish.stdout
     # The mask directive is consumed by the runner; on a bare shell it is plain output.
     printed = "\n".join(
         line
@@ -1217,7 +1217,7 @@ def test_a_refused_gist_still_publishes_the_ledger_and_fails_the_run(
     }
     # The run still ends non-zero, on an error that names the gist.
     assert ran["publish"].returncode == 1
-    assert "gist" in ran["publish"].stderr
+    assert "gist" in ran["publish"].stdout
     assert "Mirrored" not in summary.read_text(encoding="utf-8")
     assert "Published" in summary.read_text(encoding="utf-8")
 
@@ -1270,3 +1270,22 @@ def test_a_gate_that_cannot_run_the_script_lets_the_tick_count(
     assert gate.returncode == 0, gate.stderr
     assert "due: the gate could not decide" in _said(gate)
     assert output.read_text("utf-8") == "due=true\n"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "the token input is empty",
+        "the branch input is not a valid branch name",
+        "refusing to force-push over",
+        "branch could not be fetched",
+        "the remote could not say whether",
+        "could not read the repository's default branch",
+        "was refused; the token needs Contents write",
+        "but the gist mirror was refused",
+    ],
+)
+def test_every_failure_message_prints_an_error_annotation(text: str) -> None:
+    lines = [ln.strip() for ln in ACTION_FILE.read_text("utf-8").splitlines() if text in ln]
+    assert len(lines) == 1
+    assert lines[0].startswith('echo "::error::')

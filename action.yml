@@ -170,7 +170,7 @@ runs:
         # would fall back to the workflow token and fail with a message about
         # a permission that token can never have.
         if [ -z "${CLONOMETER_TOKEN}" ]; then
-          echo "the token input is empty; set it to a fine-grained personal access token with Administration read and Contents write on this repository, stored as a repository secret" >&2
+          echo "::error::the token input is empty; set it to a fine-grained personal access token with Administration read and Contents write on this repository, stored as a repository secret"
           exit 1
         fi
         # A branch input beginning with a dash could otherwise be parsed as
@@ -179,7 +179,7 @@ runs:
         # would refuse is refused here first, with a plain message naming
         # the input rather than a raw git fatal line.
         if ! git check-ref-format --branch "${CLONOMETER_BRANCH}" >/dev/null 2>&1; then
-          echo "the branch input is not a valid branch name: ${CLONOMETER_BRANCH}" >&2
+          echo "::error::the branch input is not a valid branch name: ${CLONOMETER_BRANCH}"
           exit 1
         fi
         # The fetched checkout when the fetch step ran, which is exactly when
@@ -260,13 +260,13 @@ runs:
         # A force push over the repository's default branch would erase its
         # history. Nothing a badge is worth, so refuse before touching anything.
         if ! head_ref="$(git_auth ls-remote --symref "${CLONOMETER_REMOTE}" HEAD)"; then
-          echo "could not read the repository's default branch, so nothing was pushed; run again" >&2
+          echo "::error::could not read the repository's default branch, so nothing was pushed; run again"
           exit 1
         fi
         default="$(printf '%s\n' "${head_ref}" \
           | sed -n 's|^ref: refs/heads/\(.*\)[[:space:]]HEAD$|\1|p')"
         if [ -n "${default}" ] && [ "${default}" = "${CLONOMETER_BRANCH}" ]; then
-          echo "refusing to force-push over ${CLONOMETER_BRANCH}, the repository's default branch; set the branch input to a storage branch such as badges" >&2
+          echo "::error::refusing to force-push over ${CLONOMETER_BRANCH}, the repository's default branch; set the branch input to a storage branch such as badges"
           exit 1
         fi
 
@@ -296,12 +296,12 @@ runs:
         if [ "${exists}" -eq 0 ]; then
           if ! git_auth -C "${work}" fetch --quiet --depth 1 "${CLONOMETER_REMOTE}" \
             "refs/heads/${CLONOMETER_BRANCH}"; then
-            echo "the ${CLONOMETER_BRANCH} branch could not be fetched, so nothing was pushed; run again" >&2
+            echo "::error::the ${CLONOMETER_BRANCH} branch could not be fetched, so nothing was pushed; run again"
             exit 1
           fi
           git -C "${work}" checkout --quiet FETCH_HEAD -- .
         elif [ "${exists}" -ne 2 ]; then
-          echo "the remote could not say whether the ${CLONOMETER_BRANCH} branch exists, so nothing was pushed; run again" >&2
+          echo "::error::the remote could not say whether the ${CLONOMETER_BRANCH} branch exists, so nothing was pushed; run again"
           exit 1
         fi
 
@@ -326,7 +326,7 @@ runs:
         # accumulating a history nobody reads.
         if ! git_auth -C "${work}" push --force --quiet "${CLONOMETER_REMOTE}" \
           "HEAD:${CLONOMETER_BRANCH}"; then
-          echo "the push to the ${CLONOMETER_BRANCH} branch was refused; the token needs Contents write on this repository" >&2
+          echo "::error::the push to the ${CLONOMETER_BRANCH} branch was refused; the token needs Contents write on this repository"
           exit 1
         fi
         if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
@@ -334,6 +334,6 @@ runs:
           echo "Published${files} to the ${CLONOMETER_BRANCH} branch as commit $(git -C "${work}" rev-parse --short HEAD)." >> "${GITHUB_STEP_SUMMARY}"
         fi
         if [ -e "${RUNNER_TEMP}/clonometer-mirror-failed" ]; then
-          echo "the numbers are on the ${CLONOMETER_BRANCH} branch, but the gist mirror was refused; the count step's log says why" >&2
+          echo "::error::the numbers are on the ${CLONOMETER_BRANCH} branch, but the gist mirror was refused; the count step's log says why"
           exit 1
         fi
