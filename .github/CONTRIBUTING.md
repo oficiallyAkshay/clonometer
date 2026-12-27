@@ -107,7 +107,7 @@ hourly tick and the `runs-per-day` line.
 | `window.count` | int | GitHub's own count for the window, as reported this run |
 | `window.uniques` | int | GitHub's own uniques for the window |
 | `last7`, `last7_short` | int, string | Sum of the ledger's counts over the last seven days, which falls when a busy day leaves that range, and its short form |
-| `total`, `total_short` | int, string | Sum of every day's count in the ledger, and its short form: `1,234`, `12.3k`, `1.2M` |
+| `total`, `total_short` | int, string | Sum of every day's count in the ledger, and its short form: `1,234`, `12.3k`, `1.2M`, `1.2B` |
 | `window_short` | string | `window.count` in the same short form |
 | `badge` | string | Seven days, a bullet, all time, in short form, ready for one badge |
 
@@ -148,7 +148,7 @@ clonometer OWNER/NAME --due RUNS [--branch badges]
 | Variable or exit | Meaning |
 | --- | --- |
 | `CLONOMETER_TOKEN` | The token; `GITHUB_TOKEN` is read when it is unset and can never work |
-| `CLONOMETER_API` | API root override for tests, https only, default `https://api.github.com` |
+| `CLONOMETER_API` | API root override for tests: https, or http to `localhost` or `127.0.0.1` only; default `https://api.github.com` |
 | `CLONOMETER_GIST_TOKEN` | The classic token with the gist scope that `--gist` needs; a fine-grained main token cannot write a gist |
 | exit `0` or `1` | Numbers printed or files written, read-only without `--write`; or one line on stderr and nothing written |
 | exit `3` | Files written, but the gist refused them; one line on stderr. The action still publishes the branch, then fails the run |
@@ -156,6 +156,8 @@ clonometer OWNER/NAME --due RUNS [--branch badges]
 Gist: with --gist, write mode PATCHes the numbers files, never the ledgers, into that gist after the files are on disk; a 401, 403 or 404 there names the gist scope of a classic token.
 
 ## What CI runs
+
+The branch ruleset requires two checks: `ci`, the gate over `checks`, `test` and `site-tests`, and `repo-checks`. Every other row is advisory.
 
 | Check | Runs on | Blocks merge |
 | --- | --- | --- |
@@ -168,8 +170,8 @@ Gist: with --gist, write mode PATCHes the numbers files, never the ledgers, into
 | gate | `ci` | yes |
 | dependency audit | `audit`, weekly and on a pull request touching `pyproject.toml` | no |
 | codeql | push, pull request and weekly | no, results in the Security tab |
-| scorecard | push to main and weekly | no |
-| readme check (`readme-check.yml`; fails when the README screenshot is older than the site) | `readmerlin`, on every pull request, on push to main and weekly | no, only `ci` is required |
+| scorecard | weekly, on a branch protection rule change and by hand | no |
+| readme check (`readme-check.yml`; `readmerlin` compares the README with the tree: the count badges against the commands in `readmerlin.json`, and the hero screenshot against the site) | `readmerlin`, on every pull request, on push to main and weekly | no |
 | dependabot auto-merge | pull requests from Dependabot | no, it only arms auto-merge; the checks above still gate the merge itself |
 
 ## Test plan a change must satisfy
@@ -189,8 +191,7 @@ Gist: with --gist, write mode PATCHes the numbers files, never the ledgers, into
 - Never `git add -A`.
 - Plain-sentence titles.
 - Merges are rebases.
-- History stays under the `oficiallyAkshay <186180952+oficiallyAkshay@users.noreply.github.com>`
-  identity.
+- Commit under a noreply address, never a personal one.
 
 ## The token
 
