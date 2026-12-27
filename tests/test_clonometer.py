@@ -492,8 +492,8 @@ def test_read_ledger_refuses_days_that_is_not_a_dict(fake_http) -> None:
 
 @pytest.mark.parametrize(
     "day_value",
-    [None, [], {"count": "x"}],
-    ids=["null", "list", "non_numeric_count"],
+    [None, [], {"count": "x"}, {"count": "5"}, {"count": -1}, {"uniques": -2}],
+    ids=["null", "list", "non_numeric_count", "text_count", "negative_count", "negative_uniques"],
 )
 def test_read_ledger_refuses_a_day_value_that_does_not_pass_the_count_check(
     fake_http, day_value: object
