@@ -896,6 +896,19 @@ def _append_summary(numbers_paths: list[Path]) -> None:
         handle.write("\n".join(lines) + "\n")
 
 
+def _write_all(out_dir: Path, results: list) -> dict[str, str]:
+    """Write every metric's files, print each line, append the summary, return the gist files."""
+    gist_files: dict[str, str] = {}
+    numbers_paths: list[Path] = []
+    for doc, ledger_doc in sorted(results, key=lambda pair: pair[0]["metric"]):
+        numbers_path, ledger_path = write(out_dir, doc["metric"], doc, ledger_doc)
+        numbers_paths.append(numbers_path)
+        print(f"{doc['metric']}: wrote {numbers_path} and {ledger_path}; {doc['badge']}")
+        gist_files[numbers_name(doc["metric"])] = _serialize(doc)
+    _append_summary(numbers_paths)
+    return gist_files
+
+
 def main(argv: list[str] | None = None) -> int:
     """Parse argv, fetch and total every requested metric, and print or write the result."""
     args = _build_parser().parse_args(argv)
@@ -907,15 +920,7 @@ def main(argv: list[str] | None = None) -> int:
         api_root = check_api_root(os.environ.get(API_ROOT_ENV, DEFAULT_API_ROOT))
         results, notes = _compute(args, token, api_root, today_utc(), token_source)
         if args.write:
-            out_dir = Path(args.write)
-            gist_files: dict[str, str] = {}
-            numbers_paths: list[Path] = []
-            for doc, ledger_doc in sorted(results, key=lambda pair: pair[0]["metric"]):
-                numbers_path, ledger_path = write(out_dir, doc["metric"], doc, ledger_doc)
-                numbers_paths.append(numbers_path)
-                print(f"{doc['metric']}: wrote {numbers_path} and {ledger_path}; {doc['badge']}")
-                gist_files[numbers_name(doc["metric"])] = _serialize(doc)
-            _append_summary(numbers_paths)
+            gist_files = _write_all(Path(args.write), results)
             if args.gist:
                 gist_token = os.environ.get(GIST_TOKEN_ENV, "").strip() or token
                 try:
