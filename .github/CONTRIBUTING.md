@@ -180,7 +180,7 @@ The branch ruleset requires two checks: `ci`, the gate over `checks`, `test` and
 | --- | --- |
 | `clonometer.py` | The merge rule, the totals, the guard and both CLI modes are covered by a test that fails without the change |
 | `action.yml` | The end-to-end test still runs the script step against a fake API and a throwaway bare repository, and the branch holds exactly one commit afterward |
-| Docs | Every relative link the README and this file name resolves |
+| Docs | `lychee` in `repo-checks` resolves every relative link the README and this file name |
 | `scripts/social-card.html` | The card frames the live site still, names no saved picture, and the site workflow draws it and the README hero, refusing a draw whose machine did not render (`tests/test_card.py`) |
 
 ## Git
