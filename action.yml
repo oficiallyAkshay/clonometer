@@ -215,24 +215,9 @@ runs:
         elif [ "${status}" -ne 0 ]; then
           exit "${status}"
         fi
-        # The numbers on the run's summary page, so nobody has to open a log.
-        # Isolated mode (-I) keeps the working folder, the consumer's
-        # workspace, off the module path while the tokens are in the env;
-        # the action's own folder goes last on it, so the file names come
-        # from clonometer.py and never from a second copy here.
+        # The numbers table on the run's summary page is written by
+        # clonometer.py itself; only the mirror line is added here.
         if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-          python3 -I - "${CLONOMETER_OUT}" "${home}" "${CLONOMETER_METRICS}" >> "${GITHUB_STEP_SUMMARY}" <<'PY'
-        import json, pathlib, sys
-        sys.path.append(sys.argv[2])
-        import clonometer
-        out = pathlib.Path(sys.argv[1])
-        print("| Metric | Badge line | Last 14 days | Since |")
-        print("| --- | --- | --- | --- |")
-        for metric in sorted(clonometer.parse_metrics(sys.argv[3])):
-            path = out / clonometer.numbers_name(metric)
-            doc = json.loads(path.read_text(encoding="utf-8"))
-            print(f"| {doc['metric']} | {doc['badge']} | {doc['window']['count']:,} | {doc['since']} |")
-        PY
           if [ -n "${CLONOMETER_GIST:-}" ] && [ ! -e "${mirror_failed}" ]; then
             echo "" >> "${GITHUB_STEP_SUMMARY}"
             echo "Mirrored the numbers files to https://gist.github.com/${CLONOMETER_GIST}." >> "${GITHUB_STEP_SUMMARY}"

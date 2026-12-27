@@ -881,6 +881,21 @@ def _resolve_token() -> tuple[str, str]:
     return token, token_source
 
 
+def _append_summary(numbers_paths: list[Path]) -> None:
+    """Append the run summary table to GITHUB_STEP_SUMMARY, when set, from the numbers files."""
+    summary_path = os.environ.get("GITHUB_STEP_SUMMARY", "")
+    if not summary_path:
+        return
+    lines = ["| Metric | Badge line | Last 14 days | Since |", "| --- | --- | --- | --- |"]
+    for path in numbers_paths:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        lines.append(
+            f"| {doc['metric']} | {doc['badge']} | {doc['window']['count']:,} | {doc['since']} |",
+        )
+    with Path(summary_path).open("a", encoding="utf-8") as handle:
+        handle.write("\n".join(lines) + "\n")
+
+
 def main(argv: list[str] | None = None) -> int:
     """Parse argv, fetch and total every requested metric, and print or write the result."""
     args = _build_parser().parse_args(argv)
@@ -894,10 +909,13 @@ def main(argv: list[str] | None = None) -> int:
         if args.write:
             out_dir = Path(args.write)
             gist_files: dict[str, str] = {}
-            for doc, ledger_doc in results:
+            numbers_paths: list[Path] = []
+            for doc, ledger_doc in sorted(results, key=lambda pair: pair[0]["metric"]):
                 numbers_path, ledger_path = write(out_dir, doc["metric"], doc, ledger_doc)
+                numbers_paths.append(numbers_path)
                 print(f"{doc['metric']}: wrote {numbers_path} and {ledger_path}; {doc['badge']}")
                 gist_files[numbers_name(doc["metric"])] = _serialize(doc)
+            _append_summary(numbers_paths)
             if args.gist:
                 gist_token = os.environ.get(GIST_TOKEN_ENV, "").strip() or token
                 try:
