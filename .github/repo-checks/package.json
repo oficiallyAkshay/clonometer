@@ -1,8 +1,11 @@
 {
   "name": "repo-checks",
   "private": true,
-  "description": "Pins the jscpd copy detector that repo-checks.yml runs. Dependabot raises it.",
+  "description": "Pins the jscpd copy detector and the agnix instruction file checker that repo-checks.yml runs. Dependabot raises it.",
   "devDependencies": {
     "jscpd": "5.4.4"
+  },
+  "dependencies": {
+    "@avifen/agnix": "0.68.0"
   }
 }
