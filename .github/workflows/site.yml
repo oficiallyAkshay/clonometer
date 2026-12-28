@@ -96,6 +96,18 @@ jobs:
           grep -Eq '<html[^>]*class="[^"]*\bglon\b' "$RUNNER_TEMP/hero.html"
           file "$RUNNER_TEMP/hero.png" | grep -q 'PNG image data, 1280 x 800'
           mv "$RUNNER_TEMP/hero.png" site/hero.png
+          # The record of this draw is served beside the picture, so a check
+          # that asks whether the picture is as new as the site reads a live
+          # address, never a file saved in the tree.
+          cat > site/hero.capture.json <<EOF
+          {
+            "site": "https://oficiallyakshay.github.io/clonometer/",
+            "viewport": {"width": 1280, "height": 800},
+            "date": "$(date -u +%Y-%m-%d)",
+            "commit": "${GITHUB_SHA}",
+            "commitDate": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          }
+          EOF
           echo "README picture drawn"
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
