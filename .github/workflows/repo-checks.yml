@@ -54,7 +54,7 @@ jobs:
       # The general rules only. The action takes no private word list.
       - name: spillproof
         if: ${{ !cancelled() }}
-        uses: oficiallyAkshay/spillproof@03188f703249e8682a3b4c05164a9395e5992437 # v0.3.4
+        uses: oficiallyAkshay/spillproof@366716cade43ebd643ab789786a54b67997a5522 # v0.3.5
 
       # A known-vulnerable package that this pull request adds. The base
       # branch is scanned too: a hole already on main does not block. Exit 1
