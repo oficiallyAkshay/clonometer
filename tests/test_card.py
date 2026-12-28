@@ -54,3 +54,13 @@ def test_the_draw_also_screenshots_the_readme_hero_into_the_site_folder() -> Non
     assert "site/hero.png" in run
     last = steps[-1]
     assert "steps.hero.outcome" in last["if"]
+
+
+def test_the_draw_publishes_a_capture_record_beside_the_picture() -> None:
+    workflow = yaml.safe_load((REPO_ROOT / ".github" / "workflows" / "site.yml").read_text())
+    steps = workflow["jobs"]["deploy"]["steps"]
+    run = next(s["run"] for s in steps if s.get("name") == "draw the README picture")
+    assert "site/hero.capture.json" in run
+    for field in ("site", "viewport", "date", "commit", "commitDate"):
+        assert f'"{field}"' in run
+    assert "github.sha" in run or "GITHUB_SHA" in run
