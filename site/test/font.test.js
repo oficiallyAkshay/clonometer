@@ -20,3 +20,9 @@ test('the scene and the card page use the stack the style file names', () => {
   assert.strictEqual(scene, sans);
   assert.strictEqual(card, sans);
 });
+
+test('the stack caption keeps to one line at the capture size', () => {
+  const css = read('site', 'style.css');
+  const rule = /\.intro \.tech\{[^}]*\}/.exec(css)[0];
+  assert.match(rule, /white-space:\s*nowrap/);
+});
