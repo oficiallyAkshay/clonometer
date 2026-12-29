@@ -94,7 +94,7 @@ jobs:
           sleep 1
           google-chrome --headless=new --no-sandbox --hide-scrollbars --window-size=1280,800 \
             --use-angle=swiftshader --enable-unsafe-swiftshader \
-            --virtual-time-budget=5000 --screenshot="$RUNNER_TEMP/hero.png" --dump-dom \
+            --virtual-time-budget=15000 --screenshot="$RUNNER_TEMP/hero.png" --dump-dom \
             "http://127.0.0.1:8123/site/index.html" > "$RUNNER_TEMP/hero.html"
           kill "$server"
           grep -Eq '<html[^>]*class="[^"]*\bglon\b' "$RUNNER_TEMP/hero.html"

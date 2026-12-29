@@ -58,6 +58,7 @@ def test_the_draw_also_screenshots_the_readme_hero_into_the_site_folder() -> Non
     assert "http://127.0.0.1:8123/site/index.html" in run
     assert "data-scene" not in run
     assert "\\bglon\\b" in run
+    assert "--virtual-time-budget=15000" in run
     assert "site/hero.png" in run
     last = steps[-1]
     assert "steps.hero.outcome" in last["if"]
