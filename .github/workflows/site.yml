@@ -92,12 +92,19 @@ jobs:
           python3 -m http.server 8123 --bind 127.0.0.1 >/dev/null 2>&1 &
           server=$!
           sleep 1
-          google-chrome --headless=new --no-sandbox --hide-scrollbars --window-size=1280,800 \
-            --use-angle=swiftshader --enable-unsafe-swiftshader \
-            --virtual-time-budget=15000 --screenshot="$RUNNER_TEMP/hero.png" --dump-dom \
-            "http://127.0.0.1:8123/site/index.html" > "$RUNNER_TEMP/hero.html"
+          # A longer virtual-time budget each try, until the page says every
+          # reel is at rest, so the picture never catches a blurred digit.
+          for budget in 15000 30000 60000; do
+            google-chrome --headless=new --no-sandbox --hide-scrollbars --window-size=1280,800 \
+              --use-angle=swiftshader --enable-unsafe-swiftshader \
+              --virtual-time-budget=$budget --screenshot="$RUNNER_TEMP/hero.png" --dump-dom \
+              "http://127.0.0.1:8123/site/index.html" > "$RUNNER_TEMP/hero.html"
+            if grep -Eq '<html[^>]*data-reels="rest"' "$RUNNER_TEMP/hero.html"; then break; fi
+            echo "reels still rolling at $budget ms"
+          done
           kill "$server"
           grep -Eq '<html[^>]*class="[^"]*\bglon\b' "$RUNNER_TEMP/hero.html"
+          grep -Eq '<html[^>]*data-reels="rest"' "$RUNNER_TEMP/hero.html"
           file "$RUNNER_TEMP/hero.png" | grep -q 'PNG image data, 1280 x 800'
           mv "$RUNNER_TEMP/hero.png" site/hero.png
           # The record of this draw is served beside the picture, so a check

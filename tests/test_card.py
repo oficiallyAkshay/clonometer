@@ -72,3 +72,14 @@ def test_the_draw_publishes_a_capture_record_beside_the_picture() -> None:
     for field in ("site", "viewport", "date", "commit", "commitDate"):
         assert f'"{field}"' in run
     assert "github.sha" in run or "GITHUB_SHA" in run
+
+
+def test_the_hero_draw_waits_until_the_reels_are_at_rest() -> None:
+    workflow = yaml.safe_load((REPO_ROOT / ".github" / "workflows" / "site.yml").read_text())
+    steps = workflow["jobs"]["deploy"]["steps"]
+    run = next(s["run"] for s in steps if s.get("name") == "draw the README picture")
+    assert "data-reels=\"rest\"" in run
+    assert "for budget in" in run
+    assert "\\bglon\\b" in run
+    assert "1280 x 800" in run
+    assert "data-reels" in (REPO_ROOT / "site" / "scene.js").read_text()

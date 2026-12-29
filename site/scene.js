@@ -628,6 +628,8 @@ void main(){
         }
         if (Math.abs(d.tg - d.a) < 0.0015 && Math.abs(d.v) < 0.01) { d.a = d.tg; d.v = 0; } else moving = true;
       }
+      // the picture draw reads this: the page says when every reel has stopped
+      document.documentElement.setAttribute('data-reels', moving ? 'roll' : 'rest');
       return moving;
     }
 
