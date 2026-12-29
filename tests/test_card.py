@@ -72,3 +72,15 @@ def test_the_draw_publishes_a_capture_record_beside_the_picture() -> None:
     for field in ("site", "viewport", "date", "commit", "commitDate"):
         assert f'"{field}"' in run
     assert "github.sha" in run or "GITHUB_SHA" in run
+
+
+def test_the_readme_picture_is_kept_only_when_the_reels_are_at_rest() -> None:
+    workflow = yaml.safe_load((REPO_ROOT / ".github" / "workflows" / "site.yml").read_text())
+    steps = workflow["jobs"]["deploy"]["steps"]
+    run = next(s["run"] for s in steps if s.get("name") == "draw the README picture")
+    # the dumped page must carry the marker the scene sets once nothing moves
+    assert 'data-rest="1"' in run
+    assert run.index('data-rest="1"') < run.index("mv ")
+    assert '"reelsAtRest": true' in run
+    scene = (REPO_ROOT / "site" / "scene.js").read_text(encoding="utf-8")
+    assert "data-rest" in scene
