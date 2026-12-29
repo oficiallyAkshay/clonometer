@@ -659,6 +659,8 @@ void main(){
       var kf = S.reduce ? 1 : 1 - Math.exp(-dt * 9), camMoving = false;
       ['tx', 'ty', 'span', 'yaw', 'pit'].forEach(function (k) { var d = tg[k] - cur[k]; if (Math.abs(d) > 1e-4) { cur[k] += d * kf; camMoving = true; } else cur[k] = tg[k]; });
       if (camMoving || interacting) { anim = true; quietSince = now; }
+      // the page says when every reel, bead and the camera stand still, so a picture is only drawn at rest
+      if (anim) canvas.removeAttribute('data-rest'); else canvas.setAttribute('data-rest', '1');
       if (anim === S.idle) { S.idle = !anim; resize(); }   // sharper (ratio 2) while nothing moves, capped at 1.5 otherwise; resize marks the frame dirty
       if (!anim && !S.dirty && !S.reduce) { frameSkip ^= 1; if (frameSkip) { schedule(); return; } }
       if (!anim && !S.dirty && S.reduce) return;
