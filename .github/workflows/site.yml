@@ -124,6 +124,23 @@ jobs:
           }
           EOF
           echo "README picture drawn"
+      # When the draw failed, the README must still show a picture: fetch the
+      # last published one and its record from the Pages address and ship
+      # those. A failed fetch leaves them out; the last step keeps the run red.
+      - name: keep the published README picture
+        if: steps.hero.outcome == 'failure'
+        run: |
+          rm -f site/hero.png site/hero.capture.json
+          base="https://oficiallyakshay.github.io/clonometer"
+          if curl -fsSL --retry 3 -o "$RUNNER_TEMP/hero.old.png" "$base/hero.png" \
+            && curl -fsSL --retry 3 -o "$RUNNER_TEMP/hero.old.json" "$base/hero.capture.json" \
+            && file "$RUNNER_TEMP/hero.old.png" | grep -q 'PNG image data'; then
+            mv "$RUNNER_TEMP/hero.old.png" site/hero.png
+            mv "$RUNNER_TEMP/hero.old.json" site/hero.capture.json
+            echo "kept the published README picture"
+          else
+            echo "no published README picture to keep" >&2
+          fi
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
