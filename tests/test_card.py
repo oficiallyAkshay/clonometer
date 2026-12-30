@@ -55,7 +55,7 @@ def test_the_draw_also_screenshots_the_readme_hero_into_the_site_folder() -> Non
     steps = workflow["jobs"]["deploy"]["steps"]
     run = next(s["run"] for s in steps if s.get("name") == "draw the README picture")
     assert "--window-size=1280,800" in run
-    assert "http://127.0.0.1:8123/site/index.html" in run
+    assert "http://127.0.0.1:8123/site/index.html?still" in run
     assert "data-scene" not in run
     assert "\\bglon\\b" in run
     assert "--virtual-time-budget=15000" in run
@@ -72,6 +72,18 @@ def test_the_draw_publishes_a_capture_record_beside_the_picture() -> None:
     for field in ("site", "viewport", "date", "commit", "commitDate"):
         assert f'"{field}"' in run
     assert "github.sha" in run or "GITHUB_SHA" in run
+
+
+def test_both_draws_refuse_reels_that_differ_from_the_footer_count() -> None:
+    workflow = yaml.safe_load((REPO_ROOT / ".github" / "workflows" / "site.yml").read_text())
+    steps = workflow["jobs"]["deploy"]["steps"]
+    draws = (
+        ("draw the social preview", "card.html"),
+        ("draw the README picture", "hero.html"),
+    )
+    for name, dump in draws:
+        run = next(s["run"] for s in steps if s.get("name") == name)
+        assert f'node scripts/check-reels.js "$RUNNER_TEMP/{dump}"' in run
 
 
 def test_the_readme_picture_is_kept_only_when_the_reels_are_at_rest() -> None:

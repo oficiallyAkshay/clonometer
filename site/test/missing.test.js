@@ -12,7 +12,7 @@ function el(clicks) {
   const cls = new Set();
   return {
     textContent: '', hidden: true, href: '', offsetHeight: 56, complete: false, naturalWidth: 1,
-    style: { setProperty() {} },
+    style: { setProperty() {} }, setAttribute() {},
     classList: { add: (c) => cls.add(c), remove: (c) => cls.delete(c), contains: (c) => cls.has(c) },
     addEventListener(t, f) { if (t === 'click') clicks.push(f); }
   };
