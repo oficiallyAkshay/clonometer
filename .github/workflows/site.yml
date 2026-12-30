@@ -74,6 +74,7 @@ jobs:
             --virtual-time-budget=15000 --screenshot="$RUNNER_TEMP/card.png" --dump-dom \
             "http://127.0.0.1:8123/scripts/social-card.html?n=$n" > "$RUNNER_TEMP/card.html"
           kill "$server"
+          node scripts/check-reels.js "$RUNNER_TEMP/card.html"
           grep -q 'data-scene="on"' "$RUNNER_TEMP/card.html" || {
             grep -Eo 'data-scene="[^"]*"|data-cls="[^"]*"' "$RUNNER_TEMP/card.html" >&2
             echo "the card frame never carried the glon class" >&2
@@ -97,6 +98,7 @@ jobs:
             --virtual-time-budget=15000 --screenshot="$RUNNER_TEMP/hero.png" --dump-dom \
             "http://127.0.0.1:8123/site/index.html?still" > "$RUNNER_TEMP/hero.html"
           kill "$server"
+          node scripts/check-reels.js "$RUNNER_TEMP/hero.html"
           grep -Eq '<html[^>]*class="[^"]*\bglon\b' "$RUNNER_TEMP/hero.html"
           # The reels must have stopped: the scene marks its canvas data-rest
           # only once no reel, bead or camera moves, so a half turned digit

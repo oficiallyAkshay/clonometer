@@ -64,6 +64,7 @@
     try { scene = window.Scene.create(canvas, { reduce: reduce, replay: !reduce, win: S.win, full: Math.max(1, S.fig / 14 * 4), onWindow: onWindow }); ok = !!scene; } catch (e) { console.warn(e); scene = null; }
     if (!ok) { noGL(); return; }
     scene.setDigits(digitsOf(S.life), !reduce);
+    root.setAttribute('data-reels', digitsOf(S.life).join(''));   // the draw reads this mark and the footer count, and refuses a picture where they differ
     scene.seedTube(S.win, reduce ? [{ c: 90, x: RX, y: 0.8, z: -1.1 }, { c: 400, x: RX, y: 2.4, z: -1.1 }, { c: 60, x: -4.2, y: 2.0, z: -0.2 }] : []);
     scene.start();
     requestAnimationFrame(function () { requestAnimationFrame(function () { canvas.classList.add('on'); root.classList.add('glon'); }); });

@@ -33,6 +33,9 @@ f.addEventListener('load', function () {
 setInterval(function () {
   var c = (f.contentDocument && f.contentDocument.documentElement.className) || '';
   document.body.setAttribute('data-cls', c);
+  var d = f.contentDocument, k = d && d.querySelector('[data-k="lifetime"]');
+  document.body.setAttribute('data-reels', (d && d.documentElement.getAttribute('data-reels')) || '');
+  document.body.setAttribute('data-count', (k && k.textContent) || '');
   document.body.setAttribute('data-scene', /\bglon\b/.test(c) ? 'on' : /\bnogl\b/.test(c) ? 'off' : 'wait');
 }, 100);
 </script>
