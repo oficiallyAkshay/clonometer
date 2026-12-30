@@ -84,3 +84,11 @@ def test_the_readme_picture_is_kept_only_when_the_reels_are_at_rest() -> None:
     assert '"reelsAtRest": true' in run
     scene = (REPO_ROOT / "site" / "scene.js").read_text(encoding="utf-8")
     assert "data-rest" in scene
+
+
+def test_the_readme_picture_opens_the_page_still_and_records_the_mode() -> None:
+    workflow = yaml.safe_load((REPO_ROOT / ".github" / "workflows" / "site.yml").read_text())
+    steps = workflow["jobs"]["deploy"]["steps"]
+    run = next(s["run"] for s in steps if s.get("name") == "draw the README picture")
+    assert "site/index.html?still" in run
+    assert '"mode": "still"' in run

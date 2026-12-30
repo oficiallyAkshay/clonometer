@@ -95,7 +95,7 @@ jobs:
           google-chrome --headless=new --no-sandbox --hide-scrollbars --window-size=1280,800 \
             --use-angle=swiftshader --enable-unsafe-swiftshader \
             --virtual-time-budget=15000 --screenshot="$RUNNER_TEMP/hero.png" --dump-dom \
-            "http://127.0.0.1:8123/site/index.html" > "$RUNNER_TEMP/hero.html"
+            "http://127.0.0.1:8123/site/index.html?still" > "$RUNNER_TEMP/hero.html"
           kill "$server"
           grep -Eq '<html[^>]*class="[^"]*\bglon\b' "$RUNNER_TEMP/hero.html"
           # The reels must have stopped: the scene marks its canvas data-rest
@@ -115,6 +115,7 @@ jobs:
             "site": "https://oficiallyakshay.github.io/clonometer/",
             "viewport": {"width": 1280, "height": 800},
             "reelsAtRest": true,
+            "mode": "still",
             "date": "$(date -u +%Y-%m-%d)",
             "commit": "${GITHUB_SHA}",
             "commitDate": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
