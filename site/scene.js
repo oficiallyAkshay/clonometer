@@ -672,7 +672,12 @@ void main(){
     }
     function schedule() { if (!S.raf && S.running) S.raf = requestAnimationFrame(frame); }
     S.invalidate = function () { S.dirty = true; if (S.running) schedule(); };
-    S.start = function () { if (S.running) return; S.running = true; lastT = performance.now(); S.invalidate(); };
+    S.start = function () {
+      if (S.running) return; S.running = true; lastT = performance.now(); S.invalidate();
+      // still mode: the reels already stand at their final angles, so draw the resting frame now and mark it,
+      // with no wait for an animation frame (headless virtual time does not always run one)
+      if (S.reduce) { if (S.raf) { cancelAnimationFrame(S.raf); S.raf = 0; } frame(lastT); }
+    };
     S.stop = function () { S.running = false; if (S.raf) cancelAnimationFrame(S.raf); S.raf = 0; };
     // after a lost context comes back: rebuild what lived in it, the gauge picture is still on its own canvas
     S.restore = function () { if (!build()) return false; resize(); return true; };

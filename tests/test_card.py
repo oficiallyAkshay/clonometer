@@ -104,3 +104,18 @@ def test_the_readme_picture_opens_the_page_still_and_records_the_mode() -> None:
     run = next(s["run"] for s in steps if s.get("name") == "draw the README picture")
     assert "site/index.html?still" in run
     assert '"mode": "still"' in run
+
+
+def test_a_failed_hero_draw_ships_the_last_published_picture_and_the_run_stays_red() -> None:
+    workflow = yaml.safe_load((REPO_ROOT / ".github" / "workflows" / "site.yml").read_text())
+    steps = workflow["jobs"]["deploy"]["steps"]
+    names = [s.get("name") for s in steps]
+    keep = steps[names.index("keep the published README picture")]
+    assert keep["if"] == "steps.hero.outcome == 'failure'"
+    assert "hero.png" in keep["run"]
+    assert "hero.capture.json" in keep["run"]
+    assert "oficiallyakshay.github.io/clonometer" in keep["run"]
+    upload = next(i for i, s in enumerate(steps) if "upload-pages-artifact" in s.get("uses", ""))
+    assert names.index("keep the published README picture") < upload
+    assert "steps.hero.outcome == 'failure'" in steps[-1]["if"]
+    assert steps[-1]["run"].rstrip().endswith("exit 1")
