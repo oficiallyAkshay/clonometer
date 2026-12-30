@@ -67,7 +67,9 @@
     root.setAttribute('data-reels', digitsOf(S.life).join(''));   // the draw reads this mark and the footer count, and refuses a picture where they differ
     scene.seedTube(S.win, reduce ? [{ c: 90, x: RX, y: 0.8, z: -1.1 }, { c: 400, x: RX, y: 2.4, z: -1.1 }, { c: 60, x: -4.2, y: 2.0, z: -0.2 }] : []);
     scene.start();
-    requestAnimationFrame(function () { requestAnimationFrame(function () { canvas.classList.add('on'); root.classList.add('glon'); }); });
+    // still mode has drawn its resting frame inside start(), so it shows at once; the moving scene waits two frames
+    function showScene() { canvas.classList.add('on'); root.classList.add('glon'); }
+    if (reduce) showScene(); else requestAnimationFrame(function () { requestAnimationFrame(showScene); });
     addEventListener('resize', function () { scene.resize(); });
     if (window.ResizeObserver) new ResizeObserver(function () { barH(); scene.resize(); }).observe($('#bar'));
     Page.watch(canvas, document, scene, noGL);
