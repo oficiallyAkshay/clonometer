@@ -32,6 +32,6 @@ jobs:
       # tomllib) needs 3.11+; ubuntu-latest's own python3 already resolves
       # to 3.12 (see ci.yml's test matrix comment), so no extra setup step
       # is needed.
-      - uses: oficiallyAkshay/readmerlin@ee94e7a34d066a33d2566056e7fd26c33f2dae74 # v1.2.0
+      - uses: oficiallyAkshay/readmerlin@58d51f75a55d6feeaffaba7dc04022df8dc3744e # v1.2.0
         with:
           exec: "true"
